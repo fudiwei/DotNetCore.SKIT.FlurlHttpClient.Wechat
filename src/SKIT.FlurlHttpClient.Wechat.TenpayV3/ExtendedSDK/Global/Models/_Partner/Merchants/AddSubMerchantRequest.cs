@@ -75,28 +75,28 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.ExtendedSDK.Global.Models
                 public string? WebsiteUrl { get; set; }
 
                 /// <summary>
-                /// 获取或设置公众号 AppId。</para>
+                /// 获取或设置公众号 AppId。
                 /// </summary>
                 [Newtonsoft.Json.JsonProperty("office_account")]
                 [System.Text.Json.Serialization.JsonPropertyName("office_account")]
                 public string? OfficeAccountAppId { get; set; }
 
                 /// <summary>
-                /// 获取或设置小程序 AppId。</para>
+                /// 获取或设置小程序 AppId。
                 /// </summary>
                 [Newtonsoft.Json.JsonProperty("mini_program")]
                 [System.Text.Json.Serialization.JsonPropertyName("mini_program")]
                 public string? MiniProgramAppId { get; set; }
 
                 /// <summary>
-                /// 获取或设置门店地址。</para>
+                /// 获取或设置门店地址。
                 /// </summary>
                 [Newtonsoft.Json.JsonProperty("store_address")]
                 [System.Text.Json.Serialization.JsonPropertyName("store_address")]
                 public string? StoreAddress { get; set; }
 
                 /// <summary>
-                /// 获取或设置门店照片 MediaId 列表。</para>
+                /// 获取或设置门店照片 MediaId 列表。
                 /// </summary>
                 [Newtonsoft.Json.JsonProperty("store_photos")]
                 [System.Text.Json.Serialization.JsonPropertyName("store_photos")]

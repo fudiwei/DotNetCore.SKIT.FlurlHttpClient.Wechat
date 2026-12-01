@@ -303,7 +303,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3
         /// <para>异步调用 [GET] /marketing/partner/product-coupon/product-coupons/{product_coupon_id}/stocks/{stock_id} 接口。</para>
         /// <para>
         /// REF: <br/>
-        /// <![CDATA[ https://pay.weixin.qq.com/doc/v3/partner/4015781542 ]]> </br>
+        /// <![CDATA[ https://pay.weixin.qq.com/doc/v3/partner/4015781542 ]]> <br/>
         /// <![CDATA[ https://pay.weixin.qq.com/doc/v3/partner/4016434649 ]]>
         /// </para>
         /// </summary>
