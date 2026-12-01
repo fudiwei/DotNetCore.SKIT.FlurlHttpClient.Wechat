@@ -2,8 +2,15 @@
     "errcode": 0,
     "errmsg": "ok",
     "audit_quota": {
-        "block_status": 1,
-        "avail_quota": 1000,
-        "total_quota": 4000
+        "block_status": 0,
+        "new_product_can_publish": 1,
+        "onsale_product_can_publish": 1,
+        "new_product_quota_remaining": 998,
+        "onsale_product_quota_remaining": 1000,
+        "unlimited_type": 0,
+        "audit_total_quota": 1000,
+        "audit_total_remaining": 1000,
+        "new_product_total_quota": 1000,
+        "new_product_remaining": 998
     }
 }

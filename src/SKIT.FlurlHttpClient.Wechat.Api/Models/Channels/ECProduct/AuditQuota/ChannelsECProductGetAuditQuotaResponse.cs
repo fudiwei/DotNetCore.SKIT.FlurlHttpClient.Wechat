@@ -21,6 +21,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                 /// <summary>
                 /// 获取或设置可用配额。
                 /// </summary>
+                [Obsolete("相关接口或字段于 2026-11-26 下线。")]
                 [Newtonsoft.Json.JsonProperty("avail_quota")]
                 [System.Text.Json.Serialization.JsonPropertyName("avail_quota")]
                 public int AvailableQuota { get; set; }
@@ -28,6 +29,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                 /// <summary>
                 /// 获取或设置总配额。
                 /// </summary>
+                [Obsolete("相关接口或字段于 2026-11-26 下线。")]
                 [Newtonsoft.Json.JsonProperty("total_quota")]
                 [System.Text.Json.Serialization.JsonPropertyName("total_quota")]
                 public int TotalQuota { get; set; }
@@ -35,6 +37,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                 /// <summary>
                 /// 获取或设置是否不限制提审。
                 /// </summary>
+                [Obsolete("相关接口或字段于 2026-11-26 下线。")]
                 [Newtonsoft.Json.JsonProperty("unlimited_type")]
                 [Newtonsoft.Json.JsonConverter(typeof(SKIT.JsonConv.NewtonsoftJson.Converters.NumericBooleanConverter))]
                 [System.Text.Json.Serialization.JsonPropertyName("unlimited_type")]
@@ -56,6 +59,24 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                 public int AuditRemainingQuota { get; set; }
 
                 /// <summary>
+                /// 获取或设置当日能否发布新增商品。
+                /// </summary>
+                [Newtonsoft.Json.JsonProperty("new_product_can_publish")]
+                [Newtonsoft.Json.JsonConverter(typeof(SKIT.JsonConv.NewtonsoftJson.Converters.NumericBooleanConverter))]
+                [System.Text.Json.Serialization.JsonPropertyName("new_product_can_publish")]
+                [System.Text.Json.Serialization.JsonConverter(typeof(SKIT.JsonConv.SystemTextJson.Converters.NumericBooleanConverter))]
+                public bool IsNewProductCanPublish { get; set; }
+
+                /// <summary>
+                /// 获取或设置当日能否发布存量商品。
+                /// </summary>
+                [Newtonsoft.Json.JsonProperty("onsale_product_can_publish")]
+                [Newtonsoft.Json.JsonConverter(typeof(SKIT.JsonConv.NewtonsoftJson.Converters.NumericBooleanConverter))]
+                [System.Text.Json.Serialization.JsonPropertyName("onsale_product_can_publish")]
+                [System.Text.Json.Serialization.JsonConverter(typeof(SKIT.JsonConv.SystemTextJson.Converters.NumericBooleanConverter))]
+                public bool IsOnsaleProductCanPublish { get; set; }
+
+                /// <summary>
                 /// 获取或设置新增商品审核总配额。
                 /// </summary>
                 [Newtonsoft.Json.JsonProperty("new_product_total_quota")]
@@ -70,6 +91,20 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                 public int NewProductRemainingQuota { get; set; }
 
                 /// <summary>
+                /// 获取或设置当日新增商品审核剩余配额。
+                /// </summary>
+                [Newtonsoft.Json.JsonProperty("new_product_quota_remaining")]
+                [System.Text.Json.Serialization.JsonPropertyName("new_product_quota_remaining")]
+                public int NewProductPublishRemainingQuota { get; set; }
+
+                /// <summary>
+                /// 获取或设置当日存量商品审核剩余配额。
+                /// </summary>
+                [Newtonsoft.Json.JsonProperty("onsale_product_quota_remaining")]
+                [System.Text.Json.Serialization.JsonPropertyName("onsale_product_quota_remaining")]
+                public int OnsaleProductPublishRemainingQuota { get; set; }
+
+                /// <summary>
                 /// 获取或设置同一主体开设的店铺新增商品时提审限额是否生效。
                 /// </summary>
                 [Newtonsoft.Json.JsonProperty("entity_policy_active")]
@@ -77,6 +112,15 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                 [System.Text.Json.Serialization.JsonPropertyName("entity_policy_active")]
                 [System.Text.Json.Serialization.JsonConverter(typeof(SKIT.JsonConv.SystemTextJson.Converters.NumericBooleanConverter))]
                 public bool IsEntityPolicyActive { get; set; }
+
+                /// <summary>
+                /// 获取或设置同一主体开设的店铺在架商品数是否已达上限。
+                /// </summary>
+                [Newtonsoft.Json.JsonProperty("entity_reached_limit")]
+                [Newtonsoft.Json.JsonConverter(typeof(SKIT.JsonConv.NewtonsoftJson.Converters.NumericBooleanConverter))]
+                [System.Text.Json.Serialization.JsonPropertyName("entity_reached_limit")]
+                [System.Text.Json.Serialization.JsonConverter(typeof(SKIT.JsonConv.SystemTextJson.Converters.NumericBooleanConverter))]
+                public bool IsEntityLimitReached { get; set; }
 
                 /// <summary>
                 /// 获取或设置同一主体开设的店铺新增商品时提审总配额。
