@@ -28,10 +28,12 @@ InnerException:
   at SKIT.FlurlHttpClient.Wechat.TenpayV3.Interceptors.WechatTenpayRequestSigningInterceptor.BeforeCallAsync(HttpInterceptorContext context, CancellationToken cancellationToken)
 ```
 
-请检查你的 IIS 应用程序池设置中是否开启了「用户加载配置文件」选项。如果没有，请尝试勾选后重启服务。
+如果你的程序托管在 IIS，请检查应用程序池设置中是否开启了「用户加载配置文件」选项。如果没有，请尝试勾选后重启服务。
 
----
+如果你的程序托管在 Azure App Service，请检查应用设置中是否添加了 `WEBSITE_LOAD_USER_PROFILE = 1`。如果没有，请尝试添加后重启服务。
 
 > 参考链接：
 >
 > https://stackoverflow.com/questions/17840825
+>
+> https://learn.microsoft.com/zh-cn/archive/msdn-technet-forums/ec93922a-fd1e-4225-b5cf-1472ebb3acd1
