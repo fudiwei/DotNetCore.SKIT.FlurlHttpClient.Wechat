@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using System.Globalization;
-
 namespace SKIT.FlurlHttpClient.Wechat.Shared.Crypto
 {
     static partial class DerOID
