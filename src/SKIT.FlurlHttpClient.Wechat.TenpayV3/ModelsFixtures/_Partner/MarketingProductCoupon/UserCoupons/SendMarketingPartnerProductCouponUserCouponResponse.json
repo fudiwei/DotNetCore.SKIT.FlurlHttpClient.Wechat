@@ -244,9 +244,6 @@
     "coupon_tag_info": {
         "coupon_tag_list": [
             "MEMBER"
-        ],
-        "member_tag_info": {
-            "member_card_id": "MemberCardId_1234567890"
-        }
+        ]
     }
 }

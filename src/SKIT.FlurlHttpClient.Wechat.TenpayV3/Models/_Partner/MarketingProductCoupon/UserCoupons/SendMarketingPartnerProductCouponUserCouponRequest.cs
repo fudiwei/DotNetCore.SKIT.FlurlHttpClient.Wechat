@@ -7,7 +7,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.Models
     {
         public static class Types
         {
-            public abstract class __zz__TagInfo
+            public class TagInfo
             {
                 /// <summary>
                 /// 获取或设置用户商品券标签列表。
@@ -15,29 +15,6 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.Models
                 [Newtonsoft.Json.JsonProperty("coupon_tag_list")]
                 [System.Text.Json.Serialization.JsonPropertyName("coupon_tag_list")]
                 public List<string>? CouponTagList { get; set; }
-            }
-
-            public class TagInfo : __zz__TagInfo
-            {
-                public static class Types
-                {
-                    public class MemberTag
-                    {
-                        /// <summary>
-                        /// 获取或设置会员卡模板 ID。
-                        /// </summary>
-                        [Newtonsoft.Json.JsonProperty("member_card_id")]
-                        [System.Text.Json.Serialization.JsonPropertyName("member_card_id")]
-                        public string? MemberCardId { get; set; }
-                    }
-                }
-
-                /// <summary>
-                /// 获取或设置会员标签信息。
-                /// </summary>
-                [Newtonsoft.Json.JsonProperty("member_tag_info")]
-                [System.Text.Json.Serialization.JsonPropertyName("member_tag_info")]
-                public Types.MemberTag? MemberTag { get; set; }
             }
         }
 
