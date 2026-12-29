@@ -200,6 +200,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                         /// <summary>
                         /// 获取或设置快递公司 ID。
                         /// </summary>
+                        [Obsolete("相关接口或字段于 2026-12-04 下线。")]
                         [Newtonsoft.Json.JsonProperty("delivery_id")]
                         [System.Text.Json.Serialization.JsonPropertyName("delivery_id")]
                         public string? DeliveryId { get; set; }
