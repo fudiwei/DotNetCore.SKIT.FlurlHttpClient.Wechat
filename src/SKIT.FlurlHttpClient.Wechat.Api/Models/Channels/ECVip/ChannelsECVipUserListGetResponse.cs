@@ -68,5 +68,21 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
         [Newtonsoft.Json.JsonProperty("total_num")]
         [System.Text.Json.Serialization.JsonPropertyName("total_num")]
         public int TotalCount { get; set; }
+
+        /// <summary>
+        /// 获取或设置是否还有更多。
+        /// </summary>
+        [Newtonsoft.Json.JsonProperty("continue_flag")]
+        [Newtonsoft.Json.JsonConverter(typeof(SKIT.JsonConv.NewtonsoftJson.Converters.NumericBooleanConverter))]
+        [System.Text.Json.Serialization.JsonPropertyName("continue_flag")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(SKIT.JsonConv.SystemTextJson.Converters.NumericBooleanConverter))]
+        public bool HasMore { get; set; }
+
+        /// <summary>
+        /// 获取或设置下一页翻页游标。
+        /// </summary>
+        [Newtonsoft.Json.JsonProperty("last_id")]
+        [System.Text.Json.Serialization.JsonPropertyName("last_id")]
+        public long NextCursor { get; set; }
     }
 }
