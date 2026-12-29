@@ -18,5 +18,12 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.Models
         [Newtonsoft.Json.JsonProperty("card_id")]
         [System.Text.Json.Serialization.JsonPropertyName("card_id")]
         public string? CardTemplateId { get; set; }
+
+        /// <summary>
+        /// 获取或设置专用发票卡券模板 ID。
+        /// </summary>
+        [Newtonsoft.Json.JsonProperty("special_fapiao_card_id")]
+        [System.Text.Json.Serialization.JsonPropertyName("special_fapiao_card_id")]
+        public string? SpecialFapiaoCardTemplateId { get; set; }
     }
 }

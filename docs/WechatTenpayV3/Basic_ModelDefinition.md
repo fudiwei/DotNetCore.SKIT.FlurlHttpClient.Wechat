@@ -848,6 +848,8 @@
             - 开具电子发票：`CreateNewTaxControlFapiaoApplication`
             - 开具通用行业电子发票：`CreateNewTaxControlFapiaoApplicationIssueGeneral`
             - 开具不动产租赁行业电子发票：`CreateNewTaxControlFapiaoApplicationRealEstateLeasing`
+            - 开具成品油行业电子发票：`CreateNewTaxControlFapiaoApplicationIssueRefinedOil`
+            - 开具旅客运输行业电子发票：`CreateNewTaxControlFapiaoApplicationIssuePassengerTransport`
             - 上传电子发票文件：`UploadNewTaxControlFapiaoApplicationFapiaoFile`
             - 查询电子发票：`GetNewTaxControlFapiaoApplicationByFapiaoApplyId`
             - 获取发票下载信息：`GetNewTaxControlFapiaoApplicationFiles`
