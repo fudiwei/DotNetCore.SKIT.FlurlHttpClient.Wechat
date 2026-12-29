@@ -74,6 +74,8 @@
         }
     ],
     "addition_info": {
-        "confirm_mchid_list": ["20001113"]
+        "confirm_mchid_list": [ "20001113" ],
+        "business_addition_pics": [],
+        "business_addition_msg": ""
     }
 }

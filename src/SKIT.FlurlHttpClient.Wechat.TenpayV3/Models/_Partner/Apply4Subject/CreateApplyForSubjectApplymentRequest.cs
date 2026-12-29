@@ -504,6 +504,20 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.Models
                 [Newtonsoft.Json.JsonProperty("confirm_mchid_list")]
                 [System.Text.Json.Serialization.JsonPropertyName("confirm_mchid_list")]
                 public List<string>? ConfirmMerchantIdList { get; set; }
+
+                /// <summary>
+                /// 获取或设置补充材料媒体文件标识 ID 列表。
+                /// </summary>
+                [Newtonsoft.Json.JsonProperty("business_addition_pics")]
+                [System.Text.Json.Serialization.JsonPropertyName("business_addition_pics")]
+                public List<string>? BusinessAdditionPictureMediaIdList { get; set; }
+
+                /// <summary>
+                /// 获取或设置补充说明。
+                /// </summary>
+                [Newtonsoft.Json.JsonProperty("business_addition_msg")]
+                [System.Text.Json.Serialization.JsonPropertyName("business_addition_msg")]
+                public string? BusinessAdditionMessage { get; set; }
             }
         }
 
