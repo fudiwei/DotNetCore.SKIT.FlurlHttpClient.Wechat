@@ -27,7 +27,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 };
             }
 
-            static void AssertMockRequestModel(VerifyCustomsCertificateRequest request, Func<string, string> decryptor)
+            static void AssertMocks(VerifyCustomsCertificateRequest request, Func<string, string> decryptor)
             {
                 Assert.NotEqual(MOCK_PLAIN_STR, request.CertificateId!);
                 Assert.NotEqual(MOCK_PLAIN_STR, request.CertificateName!);
@@ -44,14 +44,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var request = GenerateMockRequestModel();
                     await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockRequestModel(request, decryptor);
+                    AssertMocks(request, decryptor);
                 }
 
                 using (var client = CreateMockClient(autoEncrypt: true))
                 {
                     var request = GenerateMockRequestModel();
                     await client.ExecuteVerifyCustomsCertificateAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockRequestModel(request, decryptor);
+                    AssertMocks(request, decryptor);
                 }
             });
         }
@@ -72,7 +72,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 };
             }
 
-            static void AssertMockRequestModel(AddSubMerchantRequest request, Func<string, string> decryptor)
+            static void AssertMocks(AddSubMerchantRequest request, Func<string, string> decryptor)
             {
                 Assert.NotEqual(MOCK_PLAIN_STR, request.Contact!.ContactName!);
                 Assert.NotEqual(MOCK_PLAIN_STR, request.Contact!.MobileNumber!);
@@ -91,14 +91,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var request = GenerateMockRequestModel();
                     await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockRequestModel(request, decryptor);
+                    AssertMocks(request, decryptor);
                 }
 
                 using (var client = CreateMockClient(autoEncrypt: true))
                 {
                     var request = GenerateMockRequestModel();
                     await client.ExecuteAddSubMerchantAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockRequestModel(request, decryptor);
+                    AssertMocks(request, decryptor);
                 }
             });
         }

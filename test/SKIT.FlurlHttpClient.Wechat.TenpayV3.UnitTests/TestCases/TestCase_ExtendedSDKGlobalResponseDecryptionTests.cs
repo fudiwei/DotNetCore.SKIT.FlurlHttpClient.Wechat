@@ -33,7 +33,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 });
             }
 
-            static void AssertMockResponseModel(GetSubMerchantResponse response)
+            static void AssertMocks(GetSubMerchantResponse response)
             {
                 Assert.Equal(MOCK_PLAIN_STR, response.Contact!.ContactName!);
                 Assert.Equal(MOCK_PLAIN_STR, response.Contact!.MobileNumber!);
@@ -48,14 +48,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClient(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new GetSubMerchantRequest() { SubMerchantId = "TEST" };
                     var response = await client.ExecuteGetSubMerchantAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
         }

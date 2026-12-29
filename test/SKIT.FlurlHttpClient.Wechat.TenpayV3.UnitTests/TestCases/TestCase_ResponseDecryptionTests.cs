@@ -34,7 +34,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 });
             }
 
-            static void AssertMockResponseModel(Models.GetBillSubMerchantFundflowBillResponse response)
+            static void AssertMocks(Models.GetBillSubMerchantFundflowBillResponse response)
             {
                 Assert.Equal(MOCK_PLAIN_STR, response.BillList![0].EncryptKey!);
             }
@@ -47,14 +47,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetBillSubMerchantFundflowBillRequest();
                     var response = await client.ExecuteGetBillSubMerchantFundflowBillAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
 
@@ -66,14 +66,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetBillSubMerchantFundflowBillRequest();
                     var response = await client.ExecuteGetBillSubMerchantFundflowBillAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
         }
@@ -112,7 +112,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 });
             }
 
-            static void AssertMockResponseModel(Models.QueryBrandPartnerCardMemberUserCardsResponse response)
+            static void AssertMocks(Models.QueryBrandPartnerCardMemberUserCardsResponse response)
             {
                 Assert.Equal(MOCK_PLAIN_STR, response.UserCardList![0].MobileNumber);
                 Assert.Equal(MOCK_PLAIN_STR, response.UserCardList![0].UserInfo!.CommonFieldList![0].Value);
@@ -127,14 +127,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.QueryBrandPartnerCardMemberUserCardsRequest();
                     var response = await client.ExecuteQueryBrandPartnerCardMemberUserCardsAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
 
@@ -146,14 +146,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.QueryBrandPartnerCardMemberUserCardsRequest();
                     var response = await client.ExecuteQueryBrandPartnerCardMemberUserCardsAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
         }
@@ -186,7 +186,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 });
             }
 
-            static void AssertMockResponseModel(Models.GetBrandPartnerCardMemberUserCardByUserCardCodeResponse response)
+            static void AssertMocks(Models.GetBrandPartnerCardMemberUserCardByUserCardCodeResponse response)
             {
                 Assert.Equal(MOCK_PLAIN_STR, response.MobileNumber);
                 Assert.Equal(MOCK_PLAIN_STR, response.UserInfo!.CommonFieldList![0].Value);
@@ -201,14 +201,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetBrandPartnerCardMemberUserCardByUserCardCodeRequest() { UserCardCode = "TEST" };
                     var response = await client.ExecuteGetBrandPartnerCardMemberUserCardByUserCardCodeAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
 
@@ -220,14 +220,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetBrandPartnerCardMemberUserCardByUserCardCodeRequest() { UserCardCode = "TEST" };
                     var response = await client.ExecuteGetBrandPartnerCardMemberUserCardByUserCardCodeAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
         }
@@ -248,7 +248,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 });
             }
 
-            static void AssertMockResponseModel(Models.GetEcommerceApplymentByOutRequestNumberResponse response)
+            static void AssertMocks(Models.GetEcommerceApplymentByOutRequestNumberResponse response)
             {
                 Assert.Equal(MOCK_PLAIN_STR, response.AccountValidation!.AccountName!);
                 Assert.Equal(MOCK_PLAIN_STR, response.AccountValidation!.AccountNumber!);
@@ -262,14 +262,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetEcommerceApplymentByOutRequestNumberRequest() { OutRequestNumber = "TEST" };
                     var response = await client.ExecuteGetEcommerceApplymentByOutRequestNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
 
@@ -281,14 +281,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetEcommerceApplymentByOutRequestNumberRequest() { OutRequestNumber = "TEST" };
                     var response = await client.ExecuteGetEcommerceApplymentByOutRequestNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
         }
@@ -310,7 +310,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 });
             }
 
-            static void AssertMockResponseModel(Models.GetEcommerceBillFundflowBillResponse response)
+            static void AssertMocks(Models.GetEcommerceBillFundflowBillResponse response)
             {
                 Assert.Equal(MOCK_PLAIN_STR, response.BillList![0].EncryptKey!);
             }
@@ -323,14 +323,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetEcommerceBillFundflowBillRequest();
                     var response = await client.ExecuteGetEcommerceBillFundflowBillAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
 
@@ -342,14 +342,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetEcommerceBillFundflowBillRequest();
                     var response = await client.ExecuteGetEcommerceBillFundflowBillAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
         }
@@ -365,7 +365,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 });
             }
 
-            static void AssertMockResponseModel(Models.GetEcommerceMerchantTransferBillByOutBillNumberResponse response)
+            static void AssertMocks(Models.GetEcommerceMerchantTransferBillByOutBillNumberResponse response)
             {
                 Assert.Equal(MOCK_PLAIN_STR, response.UserName!);
             }
@@ -378,14 +378,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetEcommerceMerchantTransferBillByOutBillNumberRequest() { OutBillNumber = "TEST" };
                     var response = await client.ExecuteGetEcommerceMerchantTransferBillByOutBillNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
 
@@ -397,14 +397,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetEcommerceMerchantTransferBillByOutBillNumberRequest() { OutBillNumber = "TEST" };
                     var response = await client.ExecuteGetEcommerceMerchantTransferBillByOutBillNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
         }
@@ -420,7 +420,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 });
             }
 
-            static void AssertMockResponseModel(Models.CreateFundAppMerchantTransferBillTransferResponse response)
+            static void AssertMocks(Models.CreateFundAppMerchantTransferBillTransferResponse response)
             {
                 Assert.Equal(MOCK_PLAIN_STR, response.UserName!);
             }
@@ -433,14 +433,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.CreateFundAppMerchantTransferBillTransferRequest();
                     var response = await client.ExecuteCreateFundAppMerchantTransferBillTransferAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
 
@@ -452,14 +452,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.CreateFundAppMerchantTransferBillTransferRequest();
                     var response = await client.ExecuteCreateFundAppMerchantTransferBillTransferAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
         }
@@ -475,7 +475,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 });
             }
 
-            static void AssertMockResponseModel(Models.GetEcommerceMerchantTransferBillByTransferBillNumberResponse response)
+            static void AssertMocks(Models.GetEcommerceMerchantTransferBillByTransferBillNumberResponse response)
             {
                 Assert.Equal(MOCK_PLAIN_STR, response.UserName!);
             }
@@ -488,14 +488,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetEcommerceMerchantTransferBillByTransferBillNumberRequest() { TransferBillNumber = "TEST" };
                     var response = await client.ExecuteGetEcommerceMerchantTransferBillByTransferBillNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
 
@@ -507,14 +507,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetEcommerceMerchantTransferBillByTransferBillNumberRequest() { TransferBillNumber = "TEST" };
                     var response = await client.ExecuteGetEcommerceMerchantTransferBillByTransferBillNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
         }
@@ -530,7 +530,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 });
             }
 
-            static void AssertMockResponseModel(Models.GetFundAppMerchantTransferBillByOutBillNumberResponse response)
+            static void AssertMocks(Models.GetFundAppMerchantTransferBillByOutBillNumberResponse response)
             {
                 Assert.Equal(MOCK_PLAIN_STR, response.UserName!);
             }
@@ -543,14 +543,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetFundAppMerchantTransferBillByOutBillNumberRequest() { OutBillNumber = "TEST" };
                     var response = await client.ExecuteGetFundAppMerchantTransferBillByOutBillNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
 
@@ -562,14 +562,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetFundAppMerchantTransferBillByOutBillNumberRequest() { OutBillNumber = "TEST" };
                     var response = await client.ExecuteGetFundAppMerchantTransferBillByOutBillNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
         }
@@ -585,7 +585,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 });
             }
 
-            static void AssertMockResponseModel(Models.GetFundAppMerchantTransferToQQWalletBillByOutBillNumberResponse response)
+            static void AssertMocks(Models.GetFundAppMerchantTransferToQQWalletBillByOutBillNumberResponse response)
             {
                 Assert.Equal(MOCK_PLAIN_STR, response.UserName!);
             }
@@ -598,14 +598,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetFundAppMerchantTransferToQQWalletBillByOutBillNumberRequest() { OutBillNumber = "TEST" };
                     var response = await client.ExecuteGetFundAppMerchantTransferToQQWalletBillByOutBillNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
 
@@ -617,14 +617,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetFundAppMerchantTransferToQQWalletBillByOutBillNumberRequest() { OutBillNumber = "TEST" };
                     var response = await client.ExecuteGetFundAppMerchantTransferToQQWalletBillByOutBillNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
         }
@@ -640,7 +640,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 });
             }
 
-            static void AssertMockResponseModel(Models.GetFundAppBrandRedPacketBrandMerchantBatchDetailByOutDetailNumberResponse response)
+            static void AssertMocks(Models.GetFundAppBrandRedPacketBrandMerchantBatchDetailByOutDetailNumberResponse response)
             {
                 Assert.Equal(MOCK_PLAIN_STR, response.UserName!);
             }
@@ -653,14 +653,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetFundAppBrandRedPacketBrandMerchantBatchDetailByOutDetailNumberRequest() { OutBatchNumber = "TEST", OutDetailNumber = "TEST" };
                     var response = await client.ExecuteGetFundAppBrandRedPacketBrandMerchantBatchDetailByOutDetailNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
 
@@ -672,14 +672,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetFundAppBrandRedPacketBrandMerchantBatchDetailByOutDetailNumberRequest() { OutBatchNumber = "TEST", OutDetailNumber = "TEST" };
                     var response = await client.ExecuteGetFundAppBrandRedPacketBrandMerchantBatchDetailByOutDetailNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
         }
@@ -701,7 +701,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 });
             }
 
-            static void AssertMockResponseModel(Models.UploadMarketingShoppingReceiptResponse response)
+            static void AssertMocks(Models.UploadMarketingShoppingReceiptResponse response)
             {
                 Assert.Equal(MOCK_PLAIN_STR, response.Receipt!.MerchantContactInformation!.ConsultationPhoneNumber!);
             }
@@ -714,14 +714,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.UploadMarketingShoppingReceiptRequest();
                     var response = await client.ExecuteUploadMarketingShoppingReceiptAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
 
@@ -733,14 +733,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.UploadMarketingShoppingReceiptRequest();
                     var response = await client.ExecuteUploadMarketingShoppingReceiptAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
         }
@@ -762,7 +762,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 });
             }
 
-            static void AssertMockResponseModel(Models.QueryMerchantServiceComplaintsResponse response)
+            static void AssertMocks(Models.QueryMerchantServiceComplaintsResponse response)
             {
                 Assert.Equal(MOCK_PLAIN_STR, response.ComplaintList![0].PayerPhone!);
             }
@@ -775,14 +775,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.QueryMerchantServiceComplaintsRequest();
                     var response = await client.ExecuteQueryMerchantServiceComplaintsAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
 
@@ -794,14 +794,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.QueryMerchantServiceComplaintsRequest();
                     var response = await client.ExecuteQueryMerchantServiceComplaintsAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
         }
@@ -817,7 +817,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 });
             }
 
-            static void AssertMockResponseModel(Models.GetMerchantServiceComplaintByComplaintIdResponse response)
+            static void AssertMocks(Models.GetMerchantServiceComplaintByComplaintIdResponse response)
             {
                 Assert.Equal(MOCK_PLAIN_STR, response.PayerPhone!);
             }
@@ -830,14 +830,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetMerchantServiceComplaintByComplaintIdRequest() { ComplaintId = "TEST" };
                     var response = await client.ExecuteGetMerchantServiceComplaintByComplaintIdAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
 
@@ -849,14 +849,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetMerchantServiceComplaintByComplaintIdRequest() { ComplaintId = "TEST" };
                     var response = await client.ExecuteGetMerchantServiceComplaintByComplaintIdAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
         }
@@ -882,7 +882,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 });
             }
 
-            static void AssertMockResponseModel(Models.GetNewTaxControlFapiaoApplicationByFapiaoApplyIdResponse response)
+            static void AssertMocks(Models.GetNewTaxControlFapiaoApplicationByFapiaoApplyIdResponse response)
             {
                 Assert.Equal(MOCK_PLAIN_STR, response.FapiaoList![0]!.Buyer!.UserMobileNumber!);
                 Assert.Equal(MOCK_PLAIN_STR, response.FapiaoList![0]!.Buyer!.UserEmail!);
@@ -896,14 +896,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetNewTaxControlFapiaoApplicationByFapiaoApplyIdRequest() { FapiaoApplyId = "TEST" };
                     var response = await client.ExecuteGetNewTaxControlFapiaoApplicationByFapiaoApplyIdAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
 
@@ -915,14 +915,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetNewTaxControlFapiaoApplicationByFapiaoApplyIdRequest() { FapiaoApplyId = "TEST" };
                     var response = await client.ExecuteGetNewTaxControlFapiaoApplicationByFapiaoApplyIdAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
         }
@@ -939,7 +939,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 });
             }
 
-            static void AssertMockResponseModel(Models.GetNewTaxControlFapiaoUserTitleResponse response)
+            static void AssertMocks(Models.GetNewTaxControlFapiaoUserTitleResponse response)
             {
                 Assert.Equal(MOCK_PLAIN_STR, response.UserMobileNumber!);
                 Assert.Equal(MOCK_PLAIN_STR, response.UserEmail!);
@@ -953,14 +953,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetNewTaxControlFapiaoUserTitleRequest();
                     var response = await client.ExecuteGetNewTaxControlFapiaoUserTitleAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
 
@@ -972,14 +972,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetNewTaxControlFapiaoUserTitleRequest();
                     var response = await client.ExecuteGetNewTaxControlFapiaoUserTitleAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
         }
@@ -995,7 +995,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 });
             }
 
-            static void AssertMockResponseModel(Models.GetPartnerTransferBatchDetailByDetailIdResponse response)
+            static void AssertMocks(Models.GetPartnerTransferBatchDetailByDetailIdResponse response)
             {
                 Assert.Equal(MOCK_PLAIN_STR, response.UserName!);
             }
@@ -1008,14 +1008,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetPartnerTransferBatchDetailByDetailIdRequest() { BatchId = "TEST", DetailId = "TEST" };
                     var response = await client.ExecuteGetPartnerTransferBatchDetailByDetailIdAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
 
@@ -1027,14 +1027,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetPartnerTransferBatchDetailByDetailIdRequest() { BatchId = "TEST", DetailId = "TEST" };
                     var response = await client.ExecuteGetPartnerTransferBatchDetailByDetailIdAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
         }
@@ -1050,7 +1050,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 });
             }
 
-            static void AssertMockResponseModel(Models.GetPartnerTransferBatchDetailByOutDetailNumberResponse response)
+            static void AssertMocks(Models.GetPartnerTransferBatchDetailByOutDetailNumberResponse response)
             {
                 Assert.Equal(MOCK_PLAIN_STR, response.UserName!);
             }
@@ -1063,14 +1063,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetPartnerTransferBatchDetailByOutDetailNumberRequest() { OutBatchNumber = "TEST", OutDetailNumber = "TEST" };
                     var response = await client.ExecuteGetPartnerTransferBatchDetailByOutDetailNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
 
@@ -1082,14 +1082,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetPartnerTransferBatchDetailByOutDetailNumberRequest() { OutBatchNumber = "TEST", OutDetailNumber = "TEST" };
                     var response = await client.ExecuteGetPartnerTransferBatchDetailByOutDetailNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
         }
@@ -1111,7 +1111,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 });
             }
 
-            static void AssertMockResponseModel(Models.GetPayScoreMerchantBillResponse response)
+            static void AssertMocks(Models.GetPayScoreMerchantBillResponse response)
             {
                 Assert.Equal(MOCK_PLAIN_STR, response.BillList![0].EncryptKey!);
             }
@@ -1124,14 +1124,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetPayScoreMerchantBillRequest();
                     var response = await client.ExecuteGetPayScoreMerchantBillAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
 
@@ -1143,14 +1143,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetPayScoreMerchantBillRequest();
                     var response = await client.ExecuteGetPayScoreMerchantBillAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
         }
@@ -1166,7 +1166,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 });
             }
 
-            static void AssertMockResponseModel(Models.GetPlatformSolutionInsuranceMerchantTransferBatchDetailByDetailIdResponse response)
+            static void AssertMocks(Models.GetPlatformSolutionInsuranceMerchantTransferBatchDetailByDetailIdResponse response)
             {
                 Assert.Equal(MOCK_PLAIN_STR, response.UserName!);
             }
@@ -1179,14 +1179,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetPlatformSolutionInsuranceMerchantTransferBatchDetailByDetailIdRequest() { BatchId = "TEST", DetailId = "TEST" };
                     var response = await client.ExecuteGetPlatformSolutionInsuranceMerchantTransferBatchDetailByDetailIdAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
 
@@ -1198,14 +1198,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetPlatformSolutionInsuranceMerchantTransferBatchDetailByDetailIdRequest() { BatchId = "TEST", DetailId = "TEST" };
                     var response = await client.ExecuteGetPlatformSolutionInsuranceMerchantTransferBatchDetailByDetailIdAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
         }
@@ -1221,7 +1221,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 });
             }
 
-            static void AssertMockResponseModel(Models.GetPlatformSolutionInsuranceMerchantTransferBatchDetailByOutDetailNumberResponse response)
+            static void AssertMocks(Models.GetPlatformSolutionInsuranceMerchantTransferBatchDetailByOutDetailNumberResponse response)
             {
                 Assert.Equal(MOCK_PLAIN_STR, response.UserName!);
             }
@@ -1234,14 +1234,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetPlatformSolutionInsuranceMerchantTransferBatchDetailByOutDetailNumberRequest() { OutBatchNumber = "TEST", OutDetailNumber = "TEST" };
                     var response = await client.ExecuteGetPlatformSolutionInsuranceMerchantTransferBatchDetailByOutDetailNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
 
@@ -1253,14 +1253,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetPlatformSolutionInsuranceMerchantTransferBatchDetailByOutDetailNumberRequest() { OutBatchNumber = "TEST", OutDetailNumber = "TEST" };
                     var response = await client.ExecuteGetPlatformSolutionInsuranceMerchantTransferBatchDetailByOutDetailNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
         }
@@ -1283,7 +1283,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 });
             }
 
-            static void AssertMockResponseModel(Models.QuerySmartGuidesResponse response)
+            static void AssertMocks(Models.QuerySmartGuidesResponse response)
             {
                 Assert.Equal(MOCK_PLAIN_STR, response.GuideList![0].UserName!);
                 Assert.Equal(MOCK_PLAIN_STR, response.GuideList![0].UserMobileNumber!);
@@ -1297,14 +1297,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.QuerySmartGuidesRequest();
                     var response = await client.ExecuteQuerySmartGuidesAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
 
@@ -1316,14 +1316,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.QuerySmartGuidesRequest();
                     var response = await client.ExecuteQuerySmartGuidesAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
         }
@@ -1339,7 +1339,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 });
             }
 
-            static void AssertMockResponseModel(Models.GetTransferBatchDetailByOutDetailNumberResponse response)
+            static void AssertMocks(Models.GetTransferBatchDetailByOutDetailNumberResponse response)
             {
                 Assert.Equal(MOCK_PLAIN_STR, response.UserName!);
             }
@@ -1352,14 +1352,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetTransferBatchDetailByOutDetailNumberRequest() { OutBatchNumber = "TEST", OutDetailNumber = "TEST" };
                     var response = await client.ExecuteGetTransferBatchDetailByOutDetailNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
 
@@ -1371,14 +1371,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetTransferBatchDetailByOutDetailNumberRequest() { OutBatchNumber = "TEST", OutDetailNumber = "TEST" };
                     var response = await client.ExecuteGetTransferBatchDetailByOutDetailNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
         }
@@ -1394,7 +1394,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 });
             }
 
-            static void AssertMockResponseModel(Models.GetTransferBatchDetailByDetailIdResponse response)
+            static void AssertMocks(Models.GetTransferBatchDetailByDetailIdResponse response)
             {
                 Assert.Equal(MOCK_PLAIN_STR, response.UserName!);
             }
@@ -1407,14 +1407,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetTransferBatchDetailByDetailIdRequest() { BatchId = "TEST", DetailId = "TEST" };
                     var response = await client.ExecuteGetTransferBatchDetailByDetailIdAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
 
@@ -1426,14 +1426,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 {
                     var response = GenerateMockResponseModel(encryptor);
                     client.DecryptResponseSensitiveProperty(response);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
 
                 using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
                 {
                     var request = new Models.GetTransferBatchDetailByDetailIdRequest() { BatchId = "TEST", DetailId = "TEST" };
                     var response = await client.ExecuteGetTransferBatchDetailByDetailIdAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMockResponseModel(response);
+                    AssertMocks(response);
                 }
             });
         }
