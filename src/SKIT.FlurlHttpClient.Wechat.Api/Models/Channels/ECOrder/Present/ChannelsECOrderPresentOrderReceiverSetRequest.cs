@@ -38,5 +38,14 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
         [Newtonsoft.Json.JsonProperty("sub_order_list")]
         [System.Text.Json.Serialization.JsonPropertyName("sub_order_list")]
         public List<Types.SubOrder>? SubOrderList { get; set; }
+
+        /// <summary>
+        /// 获取或设置是否为外部 App 收礼。
+        /// </summary>
+        [Newtonsoft.Json.JsonProperty("from_external_app")]
+        [Newtonsoft.Json.JsonConverter(typeof(SKIT.JsonConv.NewtonsoftJson.Converters.NumericBooleanConverter))]
+        [System.Text.Json.Serialization.JsonPropertyName("from_external_app")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(SKIT.JsonConv.SystemTextJson.Converters.NumericBooleanConverter))]
+        public bool? IsFromExternalApp { get; set; }
     }
 }

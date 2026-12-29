@@ -38,6 +38,13 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                                         [Newtonsoft.Json.JsonProperty("freight_insurance")]
                                         [System.Text.Json.Serialization.JsonPropertyName("freight_insurance")]
                                         public int FreightInsurance { get; set; }
+
+                                        /// <summary>
+                                        /// 获取或设置是否支持奢品保障。
+                                        /// </summary>
+                                        [Newtonsoft.Json.JsonProperty("luxury_guarantee")]
+                                        [System.Text.Json.Serialization.JsonPropertyName("luxury_guarantee")]
+                                        public int LuxuryGuarantee { get; set; }
                                     }
 
                                     public class LogisticsService
@@ -139,6 +146,13 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                                         [Newtonsoft.Json.JsonProperty("face_activation")]
                                         [System.Text.Json.Serialization.JsonPropertyName("face_activation")]
                                         public Types.FaceActivation? FaceActivation { get; set; }
+
+                                        /// <summary>
+                                        /// 获取或设置优质快递发货类型。
+                                        /// </summary>
+                                        [Newtonsoft.Json.JsonProperty("quality_express")]
+                                        [System.Text.Json.Serialization.JsonPropertyName("quality_express")]
+                                        public int QualityExpress { get; set; }
                                     }
 
                                     public class SKUDeliverInfo
@@ -794,6 +808,40 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
 
                             public class PayInfo
                             {
+                                public static class Types
+                                {
+                                    public class InstallmentPay
+                                    {
+                                        /// <summary>
+                                        /// 获取或设置分期期数。
+                                        /// </summary>
+                                        [Newtonsoft.Json.JsonProperty("selected_periods")]
+                                        [System.Text.Json.Serialization.JsonPropertyName("selected_periods")]
+                                        public int SelectedPeriods { get; set; }
+
+                                        /// <summary>
+                                        /// 获取或设置分期服务费率（单位：万分数）。
+                                        /// </summary>
+                                        [Newtonsoft.Json.JsonProperty("fee_rate")]
+                                        [System.Text.Json.Serialization.JsonPropertyName("fee_rate")]
+                                        public int FeeRate { get; set; }
+
+                                        /// <summary>
+                                        /// 获取或设置分期服务费金额（单位：分）。
+                                        /// </summary>
+                                        [Newtonsoft.Json.JsonProperty("subsidy_fee")]
+                                        [System.Text.Json.Serialization.JsonPropertyName("subsidy_fee")]
+                                        public int SubsidyFee { get; set; }
+
+                                        /// <summary>
+                                        /// 获取或设置出资方式。
+                                        /// </summary>
+                                        [Newtonsoft.Json.JsonProperty("funder_type")]
+                                        [System.Text.Json.Serialization.JsonPropertyName("funder_type")]
+                                        public int FunderType { get; set; }
+                                    }
+                                }
+
                                 /// <summary>
                                 /// 获取或设置预支付单号。
                                 /// </summary>
@@ -828,6 +876,13 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                                 [Newtonsoft.Json.JsonProperty("payment_method")]
                                 [System.Text.Json.Serialization.JsonPropertyName("payment_method")]
                                 public int? PaymentMethod { get; set; }
+
+                                /// <summary>
+                                /// 获取或设置分期付款信息。
+                                /// </summary>
+                                [Newtonsoft.Json.JsonProperty("installment_pay_info")]
+                                [System.Text.Json.Serialization.JsonPropertyName("installment_pay_info")]
+                                public Types.InstallmentPay? InstallmentPay { get; set; }
                             }
 
                             public class PriceInfo
@@ -2016,6 +2071,13 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                         [Newtonsoft.Json.JsonProperty("is_b2c_free_present")]
                         [System.Text.Json.Serialization.JsonPropertyName("is_b2c_free_present")]
                         public bool IsB2CFreePresent { get; set; }
+
+                        /// <summary>
+                        /// 获取或设置收礼人补付的运费（单位：分）。
+                        /// </summary>
+                        [Newtonsoft.Json.JsonProperty("extra_freight")]
+                        [System.Text.Json.Serialization.JsonPropertyName("extra_freight")]
+                        public int ExtraFreight { get; set; }
                     }
 
                     public class IntraCityOrderInfo
@@ -2216,6 +2278,13 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                 [Newtonsoft.Json.JsonProperty("is_flash_sale_order")]
                 [System.Text.Json.Serialization.JsonPropertyName("is_flash_sale_order")]
                 public bool IsFlashSaleOrder { get; set; }
+
+                /// <summary>
+                /// 获取或设置是否为心智品订单。
+                /// </summary>
+                [Newtonsoft.Json.JsonProperty("is_mind_product_order")]
+                [System.Text.Json.Serialization.JsonPropertyName("is_mind_product_order")]
+                public bool IsMindProductOrder { get; set; }
 
                 /// <summary>
                 /// 获取或设置同城订单信息。
