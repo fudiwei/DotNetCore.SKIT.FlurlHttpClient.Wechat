@@ -1,0 +1,40 @@
+{
+    "appid": "wx8888888888888888",
+    "mchid": "1900000109",
+    "sub_mchid": "1900000109",
+    "sub_appid": "wx8888888888888888",
+    "out_trade_no": "1217752501201407033233368018",
+    "transaction_id": "4200000001202609031234567890",
+    "contract_no": "2045011120563805041758214605",
+    "body": "高速通行费",
+    "detail": "高速通行费明细",
+    "attach": "自定义数据",
+    "trade_type": "PAP",
+    "trade_state": "SUCCESS",
+    "trade_state_desc": "支付成功",
+    "bank_type": "CMC",
+    "success_time": "2026-09-03T10:50+08:00",
+    "payer": {
+        "openid": "oUpF8uMuAJO_M2pxb1Q9zNjWeS6o"
+    },
+    "amount": {
+        "total": 100,
+        "currency": "CNY"
+    },
+    "device_id": "DEVICE_001",
+    "outer_id": "USER_001",
+    "scene_info": {
+        "mobile_plus_info": {
+            "plate_number": "粤B888888",
+            "plate_color": "BLUE",
+            "start_time": "2017-08-26T09:43:39+08:00",
+            "end_time": "2017-08-26T10:43:39+08:00",
+            "channel_type": "MOBILE_PLUS",
+            "car_type": "CAR",
+            "entrance": "沿江深圳-大铲湾",
+            "exit": "广珠东线-珠海站",
+            "carrying_capacity": 5,
+            "carrying_range": "6-12"
+        }
+    }
+}

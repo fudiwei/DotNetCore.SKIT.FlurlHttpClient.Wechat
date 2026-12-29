@@ -10,7 +10,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.Events
     /// <![CDATA[ https://pay.weixin.qq.com/doc/v3/merchant/4012791861 ]]> <br/>
     /// <![CDATA[ https://pay.weixin.qq.com/doc/v3/merchant/4012791882 ]]> <br/>
     /// <![CDATA[ https://pay.weixin.qq.com/doc/v3/merchant/4012791902 ]]> <br/>
-    /// <![CDATA[ https://pay.weixin.qq.com/doc/v3/merchant/4013070368 ]]>
+    /// <![CDATA[ https://pay.weixin.qq.com/doc/v3/merchant/4070042569 ]]>
     /// </para>
     /// </summary>
     public class TransactionResource : WechatTenpayEvent.Meta.IDecryptedResource

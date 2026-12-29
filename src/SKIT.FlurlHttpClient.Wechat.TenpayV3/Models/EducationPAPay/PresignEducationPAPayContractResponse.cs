@@ -6,7 +6,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.Models
     public class PresignEducationPAPayContractResponse : WechatTenpayResponse
     {
         /// <summary>
-        /// 获取或设置预签约号。
+        /// 获取或设置预签约码。
         /// </summary>
         [Newtonsoft.Json.JsonProperty("presign_token")]
         [System.Text.Json.Serialization.JsonPropertyName("presign_token")]

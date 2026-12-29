@@ -1,0 +1,19 @@
+{
+    "contract_no": "2045011120563805041758214605",
+    "appid": "wx8888888888888888",
+    "openid": "oUpF8uMuAJOM2pxb1Q",
+    "plan_id": "101164396123311331",
+    "contract_state": "SIGNED",
+    "create_time": "2017-08-26T09:43:39+08:00",
+    "out_contract_no": "20190806125346",
+    "sub_mchid": "1900000109",
+    "sub_appid": "wx8888888888888888",
+    "sub_openid": "oUpF8uMuAJOM2pxb1Q",
+    "cancel_time": "2017-08-26T09:43:39+08:00",
+    "plate": {
+        "plate_no": "京A12345",
+        "plate_color": "BLUE",
+        "car_type": "CAR"
+    },
+    "plate_bind_time": "2017-08-26T09:43:39+08:00"
+}

@@ -1,0 +1,33 @@
+{
+    "appid": "wx8888888888888888",
+    "sub_appid": "wx8888888888888888",
+    "sub_mchid": "1900000109",
+    "openid": "oUpF8uMuAJO_M2pxb1Q9zNjWeS6o",
+    "body": "高速通行费",
+    "detail": "example_detail",
+    "attach": "example_attach",
+    "out_trade_no": "1217752501201407033233368018",
+    "total_fee": 100,
+    "currency": "CNY",
+    "goods_tag": "example_goods_tag",
+    "notify_url": "https://example.com/pay/notify",
+    "contract_no": "EE088059BBC9141264F8D14293AD6C4B",
+    "scene_info": {
+        "mobile_plus_info": {
+            "plate_number": "粤B888888",
+            "plate_color": "BLUE",
+            "start_time": "2017-08-26T09:43:39+08:00",
+            "end_time": "2017-08-26T10:43:39+08:00",
+            "channel_type": "MOBILE_PLUS",
+            "car_type": "CAR",
+            "entrance": "沿江深圳-大铲湾",
+            "exit": "广珠东线-珠海站",
+            "carrying_capacity": 5,
+            "carrying_range": "6-12"
+        }
+    },
+    "client_ip": "8.8.8.8",
+    "device_id": "example_device_id",
+    "outer_id": "example_outer_id",
+    "version": "1.0"
+}

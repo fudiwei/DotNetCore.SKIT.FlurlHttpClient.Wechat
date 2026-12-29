@@ -43,6 +43,7 @@
 |  √  |        支付产品：订单退款         | 直连商户 & 合作伙伴 |                   |
 |  √  |        支付产品：下载账单         | 直连商户 & 合作伙伴 |                   |
 |  √  |          支付产品：分账           | 直连商户 & 合作伙伴 |                   |
+|  √  |    支付产品：高速手机+免密支付    | 直连商户 & 合作伙伴 |                   |
 |  √  |       转账产品：转账到零钱        | 直连商户 & 合作伙伴 |                   |
 |  ×  | <del>转账产品：转账到银行卡</del> | 直连商户 & 合作伙伴 | 官方未提供 v3 API |
 |  √  |      支付分产品：微信支付分       | 直连商户 & 合作伙伴 |                   |
@@ -178,6 +179,15 @@
         - 删除分账接收方：`DeleteProfitSharingReceiver`
         - 申请分账账单：`GetProfitSharingBill`
         - 下载账单：`DownloadBillFile`
+    - 高速手机+免密支付
+        - 预签约：`PresignMobilePlusContract`
+        - 通过签约协议号查询签约信息：`GetMobilePlusContractByContractNumber`
+        - 通过商户签约号查询签约信息：`GetMobilePlusContractByOutContractCode`
+        - 解约：`TerminateMobilePlusContract`
+        - 创建代扣订单：`CreateMobilePlusOrder`
+        - 查询订单详情：`GetMobilePlusOrderByOutTradeNumber`
+        - 申请退款：`CreateRefundDomesticRefund`
+        - 查询退款：`GetRefundDomesticRefundByOutRefundNumber`
 - 转账产品
     - 商家转账
         - 发起转账
@@ -510,6 +520,15 @@
         - 删除分账接收方：`DeleteProfitSharingReceiver`
         - 申请分账账单：`GetProfitSharingBill`
         - 下载账单：`DownloadBillFile`
+    - 高速手机+免密支付
+        - 预签约：`PresignMobilePlusContract`
+        - 通过签约协议号查询签约信息：`GetMobilePlusContractByContractNumber`
+        - 通过商户签约号查询签约信息：`GetMobilePlusContractByOutContractCode`
+        - 解约：`TerminateMobilePlusContract`
+        - 创建代扣订单：`CreateMobilePlusOrder`
+        - 查询订单详情：`GetMobilePlusOrderByOutTradeNumber`
+        - 申请退款：`CreateRefundDomesticRefund`
+        - 查询退款：`GetRefundDomesticRefundByOutRefundNumber`
 - 转账工具
     - 批量转账
         - 转账
