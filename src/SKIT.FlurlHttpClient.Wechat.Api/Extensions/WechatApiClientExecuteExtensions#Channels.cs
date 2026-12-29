@@ -3536,7 +3536,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api
         }
         #endregion
 
-        #region ECLogistics/EWaybill/Collection
+        #region ECLogistics/EWaybill/Service
         /// <summary>
         /// <para>异步调用 [POST] /channels/ec/logistics/ewaybill/service/get 接口。</para>
         /// <para>
@@ -3558,6 +3558,31 @@ namespace SKIT.FlurlHttpClient.Wechat.Api
                 .SetQueryParam("access_token", request.AccessToken);
 
             return await client.SendFlurlRequestAsJsonAsync<Models.ChannelsECLogisticsEWaybillServiceGetResponse>(flurlReq, data: request, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+        #endregion
+
+        #region ECLogistics/EWaybill/SupplierDelegation
+        /// <summary>
+        /// <para>异步调用 [POST] /channels/ec/logistics/ewaybill/supplier_delegation/get_my_delegations 接口。</para>
+        /// <para>
+        /// REF: <br/>
+        /// <![CDATA[ https://developers.weixin.qq.com/doc/store/supplier/api/delivery/electronic/api_supplierdelegation_getmydelegations.html ]]>
+        /// </para>
+        /// </summary>
+        /// <param name="client"></param>
+        /// <param name="request"></param>
+        /// <param name="cancellationToken"></param>
+        /// <returns></returns>
+        public static async Task<Models.ChannelsECLogisticsEWaybillSupplierDelegationGetMyDelegationsResponse> ExecuteChannelsECLogisticsEWaybillSupplierDelegationGetMyDelegationsAsync(this WechatApiClient client, Models.ChannelsECLogisticsEWaybillSupplierDelegationGetMyDelegationsRequest request, CancellationToken cancellationToken = default)
+        {
+            if (client is null) throw new ArgumentNullException(nameof(client));
+            if (request is null) throw new ArgumentNullException(nameof(request));
+
+            IFlurlRequest flurlReq = client
+                .CreateFlurlRequest(request, HttpMethod.Post, "channels", "ec", "logistics", "ewaybill", "supplier_delegation", "get_my_delegations")
+                .SetQueryParam("access_token", request.AccessToken);
+
+            return await client.SendFlurlRequestAsJsonAsync<Models.ChannelsECLogisticsEWaybillSupplierDelegationGetMyDelegationsResponse>(flurlReq, data: request, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         #endregion
 

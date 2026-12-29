@@ -1,0 +1,21 @@
+{
+    "errcode": 0,
+    "errmsg": "ok",
+    "delegation_list": [
+        {
+            "appid": "wx1111111111111111",
+            "status": 2,
+            "effective_time": 1762300500
+        },
+        {
+            "appid": "wx2222222222222222",
+            "status": 1,
+            "effective_time": 0
+        },
+        {
+            "appid": "wx3333333333333333",
+            "status": 3,
+            "effective_time": 1761900000
+        }
+    ]
+}
