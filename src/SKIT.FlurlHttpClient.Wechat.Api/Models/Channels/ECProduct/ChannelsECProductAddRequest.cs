@@ -45,8 +45,16 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                 public long CategoryId { get; set; }
             }
 
-            public class Attribute
+            public abstract class __zz__Attribute
             {
+                /// <summary>
+                /// 获取或设置属性 ID。
+                /// </summary>
+                [Newtonsoft.Json.JsonProperty("attr_id")]
+                [System.Text.Json.Serialization.JsonPropertyName("attr_id")]
+                [System.Text.Json.Serialization.JsonNumberHandling(System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString)]
+                public long? Id { get; set; }
+
                 /// <summary>
                 /// 获取或设置属性键。
                 /// </summary>
@@ -60,6 +68,57 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                 [Newtonsoft.Json.JsonProperty("attr_value")]
                 [System.Text.Json.Serialization.JsonPropertyName("attr_value")]
                 public string? Value { get; set; }
+
+                /// <summary>
+                /// 获取或设置属性值 ID 列表。
+                /// </summary>
+                [Newtonsoft.Json.JsonProperty("attr_value_id_list")]
+                [System.Text.Json.Serialization.JsonPropertyName("attr_value_id_list")]
+                public List<string>? ValueIdList { get; set; }
+
+                /// <summary>
+                /// 获取或设置输入形式。
+                /// </summary>
+                [Newtonsoft.Json.JsonProperty("input_form")]
+                [System.Text.Json.Serialization.JsonPropertyName("input_form")]
+                public int? InputFormat { get; set; }
+            }
+
+            public class Attribute : __zz__Attribute
+            {
+                public static class Types
+                {
+                    public class ValueDetail
+                    {
+                        /// <summary>
+                        /// 获取或设置属性值 ID。
+                        /// </summary>
+                        [Newtonsoft.Json.JsonProperty("attr_value_id")]
+                        [System.Text.Json.Serialization.JsonPropertyName("attr_value_id")]
+                        public string? ValueId { get; set; }
+
+                        /// <summary>
+                        /// 获取或设置属性值名称。
+                        /// </summary>
+                        [Newtonsoft.Json.JsonProperty("attr_value_name")]
+                        [System.Text.Json.Serialization.JsonPropertyName("attr_value_name")]
+                        public string? ValueName { get; set; }
+
+                        /// <summary>
+                        /// 获取或设置占比文本。
+                        /// </summary>
+                        [Newtonsoft.Json.JsonProperty("percent")]
+                        [System.Text.Json.Serialization.JsonPropertyName("percent")]
+                        public string? PercentString { get; set; }
+                    }
+                }
+
+                /// <summary>
+                /// 获取或设置组合输入明细列表。
+                /// </summary>
+                [Newtonsoft.Json.JsonProperty("value_detail_list")]
+                [System.Text.Json.Serialization.JsonPropertyName("value_detail_list")]
+                public List<Types.ValueDetail>? ValueDetailList { get; set; }
             }
 
             public class Express
@@ -469,6 +528,16 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                 public int? CollectStandardId { get; set; }
             }
 
+            public class QualityExpress
+            {
+                /// <summary>
+                /// 获取或设置承诺运力列表。
+                /// </summary>
+                [Newtonsoft.Json.JsonProperty("promised_carrier_list")]
+                [System.Text.Json.Serialization.JsonPropertyName("promised_carrier_list")]
+                public List<int>? PromisedCarrierList { get; set; }
+            }
+
             public class ChannelInfo
             {
                 /// <summary>
@@ -715,6 +784,13 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
         [Newtonsoft.Json.JsonProperty("face_activation")]
         [System.Text.Json.Serialization.JsonPropertyName("face_activation")]
         public Types.FaceActivation? FaceActivation { get; set; }
+
+        /// <summary>
+        /// 获取或设置优质快递发货设置信息。
+        /// </summary>
+        [Newtonsoft.Json.JsonProperty("quality_express")]
+        [System.Text.Json.Serialization.JsonPropertyName("quality_express")]
+        public Types.QualityExpress? QualityExpress { get; set; }
 
         /// <summary>
         /// 获取或设置商品渠道角色信息。

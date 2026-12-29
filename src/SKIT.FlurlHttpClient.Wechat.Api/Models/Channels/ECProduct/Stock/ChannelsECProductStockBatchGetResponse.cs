@@ -49,6 +49,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                                 /// <summary>
                                 /// 获取或设置直播预热专属库存。
                                 /// </summary>
+                                [Obsolete("相关接口或字段于 2026-12-11 下线。")]
                                 [Newtonsoft.Json.JsonProperty("exclusive_num")]
                                 [System.Text.Json.Serialization.JsonPropertyName("exclusive_num")]
                                 public int? ExclusiveStock { get; set; }

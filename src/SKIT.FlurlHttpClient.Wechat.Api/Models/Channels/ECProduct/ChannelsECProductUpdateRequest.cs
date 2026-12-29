@@ -19,8 +19,21 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
             {
             }
 
-            public class Attribute : ChannelsECProductAddRequest.Types.Attribute
+            public class Attribute : ChannelsECProductAddRequest.Types.__zz__Attribute
             {
+                public static class Types
+                {
+                    public class ValueDetail  : ChannelsECProductAddRequest.Types.Attribute.Types.ValueDetail
+                    {
+                    }
+                }
+
+                /// <summary>
+                /// 获取或设置组合输入明细列表。
+                /// </summary>
+                [Newtonsoft.Json.JsonProperty("value_detail_list")]
+                [System.Text.Json.Serialization.JsonPropertyName("value_detail_list")]
+                public List<Types.ValueDetail>? ValueDetailList { get; set; }
             }
 
             public class Express : ChannelsECProductAddRequest.Types.Express
@@ -116,6 +129,10 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
             }
 
             public class FaceActivation : ChannelsECProductAddRequest.Types.FaceActivation
+            {
+            }
+
+            public class QualityExpress : ChannelsECProductAddRequest.Types.QualityExpress
             {
             }
 
@@ -337,6 +354,13 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
         [Newtonsoft.Json.JsonProperty("face_activation")]
         [System.Text.Json.Serialization.JsonPropertyName("face_activation")]
         public Types.FaceActivation? FaceActivation { get; set; }
+
+        /// <summary>
+        /// 获取或设置优质快递发货设置信息。
+        /// </summary>
+        [Newtonsoft.Json.JsonProperty("quality_express")]
+        [System.Text.Json.Serialization.JsonPropertyName("quality_express")]
+        public Types.QualityExpress? QualityExpress { get; set; }
 
         /// <summary>
         /// 获取或设置商品渠道角色信息。

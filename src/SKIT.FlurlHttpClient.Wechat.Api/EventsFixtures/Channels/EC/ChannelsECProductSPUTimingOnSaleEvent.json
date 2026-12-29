@@ -1,0 +1,12 @@
+{
+    "ToUserName": "gh_*",
+    "FromUserName": "OPENID",
+    "CreateTime": 1662480000,
+    "MsgType": "event",
+    "Event": "product_spu_timing_onsale",
+    "ProductSpuTimingOnSale": {
+        "product_id": "12345678",
+        "oper_type": 4,
+        "onsale_time": 1662480000
+    }
+}

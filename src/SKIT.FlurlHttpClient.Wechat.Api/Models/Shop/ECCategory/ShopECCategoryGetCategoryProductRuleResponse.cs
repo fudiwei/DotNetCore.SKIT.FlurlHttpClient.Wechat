@@ -102,6 +102,23 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
             {
             }
 
+            public class NewAttribute : ShopECCategoryDetailResponse.Types.CategoryAttribute.Types.__zz__NewAttribute
+            {
+                public static class Types
+                {
+                    public class PresetValue : ShopECCategoryDetailResponse.Types.CategoryAttribute.Types.NewAttribute.Types.PresetValue
+                    {
+                    }
+                }
+
+                /// <summary>
+                /// 获取或设置可选预设值列表。
+                /// </summary>
+                [Newtonsoft.Json.JsonProperty("preset_value_list")]
+                [System.Text.Json.Serialization.JsonPropertyName("preset_value_list")]
+                public List<Types.PresetValue>? PresetValueList { get; set; }
+            }
+
             public class ProductQualification
             {
                 /// <summary>
@@ -204,8 +221,34 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                 public List<Types.OrCombinator>? OrCombinatorList { get; set; }
             }
 
-            public class ProductRequirement : ShopECCategoryDetailResponse.Types.CategoryAttribute.Types.ProductRequirement
+            public class ProductRequirement : ShopECCategoryDetailResponse.Types.CategoryAttribute.Types.__zz__ProductRequirement
             {
+                public static class Types
+                {
+                    public class TitleRule
+                    {
+                        public static class Types
+                        {
+                            public class Parameter : ShopECCategoryDetailResponse.Types.CategoryAttribute.Types.ProductRequirement.Types.TitleRule.Types.Parameter
+                            {
+                            }
+                        }
+
+                        /// <summary>
+                        /// 获取或设置标题发品规则的参数列表。
+                        /// </summary>
+                        [Newtonsoft.Json.JsonProperty("param_list")]
+                        [System.Text.Json.Serialization.JsonPropertyName("param_list")]
+                        public List<Types.Parameter>? ParameterList { get; set; }
+                    }
+                }
+
+                /// <summary>
+                /// 获取或设置标题发品规则信息。
+                /// </summary>
+                [Newtonsoft.Json.JsonProperty("title_rule")]
+                [System.Text.Json.Serialization.JsonPropertyName("title_rule")]
+                public Types.TitleRule? TitleRule { get; set; }
             }
 
             public class SizeChart : ShopECCategoryDetailResponse.Types.CategoryAttribute.Types.__zz__SizeChart
@@ -366,6 +409,13 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
         [Newtonsoft.Json.JsonProperty("sale_attr_list")]
         [System.Text.Json.Serialization.JsonPropertyName("sale_attr_list")]
         public List<Types.SaleAttribute>? SaleAttributeList { get; set; }
+
+        /// <summary>
+        /// 获取或设置新属性列表。
+        /// </summary>
+        [Newtonsoft.Json.JsonProperty("new_attr_list")]
+        [System.Text.Json.Serialization.JsonPropertyName("new_attr_list")]
+        public List<Types.NewAttribute>? NewAttributeList { get; set; }
 
         /// <summary>
         /// 获取或设置商品资质列表。

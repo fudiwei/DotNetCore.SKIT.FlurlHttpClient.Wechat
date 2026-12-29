@@ -11,16 +11,29 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
             {
                 public static class Types
                 {
-                    public class Detail : ChannelsECProductGetResponse.Types.Product.Types.Detail
+                    public class Detail : ChannelsECProductAddRequest.Types.Detail
                     {
                     }
 
-                    public class Category : ChannelsECProductGetResponse.Types.Product.Types.Category
+                    public class Category : ChannelsECProductAddRequest.Types.Category
                     {
                     }
 
-                    public class Attribute : ChannelsECProductGetResponse.Types.Product.Types.Attribute
+                    public class Attribute : ChannelsECProductAddRequest.Types.__zz__Attribute
                     {
+                        public static class Types
+                        {
+                            public class ValueDetail  : ChannelsECProductAddRequest.Types.Attribute.Types.ValueDetail
+                            {
+                            }
+                        }
+
+                        /// <summary>
+                        /// 获取或设置组合输入明细列表。
+                        /// </summary>
+                        [Newtonsoft.Json.JsonProperty("value_detail_list")]
+                        [System.Text.Json.Serialization.JsonPropertyName("value_detail_list")]
+                        public List<Types.ValueDetail>? ValueDetailList { get; set; }
                     }
 
                     public class SKU

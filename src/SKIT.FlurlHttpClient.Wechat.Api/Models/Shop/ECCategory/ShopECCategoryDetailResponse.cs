@@ -43,6 +43,13 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                     public class ProductAttribute
                     {
                         /// <summary>
+                        /// 获取或设置属性 ID。
+                        /// </summary>
+                        [Newtonsoft.Json.JsonProperty("attr_id")]
+                        [System.Text.Json.Serialization.JsonPropertyName("attr_id")]
+                        public int? Id { get; set; }
+
+                        /// <summary>
                         /// 获取或设置属性名称。
                         /// </summary>
                         [Newtonsoft.Json.JsonProperty("name")]
@@ -97,6 +104,85 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                     {
                     }
 
+                    public abstract class __zz__NewAttribute
+                    {
+                        /// <summary>
+                        /// 获取或设置属性 ID。
+                        /// </summary>
+                        [Newtonsoft.Json.JsonProperty("attr_id")]
+                        [System.Text.Json.Serialization.JsonPropertyName("attr_id")]
+                        public string? Id { get; set; }
+
+                        /// <summary>
+                        /// 获取或设置属性名称。
+                        /// </summary>
+                        [Newtonsoft.Json.JsonProperty("name")]
+                        [System.Text.Json.Serialization.JsonPropertyName("name")]
+                        public string? Name { get; set; }
+
+                        /// <summary>
+                        /// 获取或设置属性类型。
+                        /// </summary>
+                        [Newtonsoft.Json.JsonProperty("attr_type")]
+                        [System.Text.Json.Serialization.JsonPropertyName("attr_type")]
+                        public string? Type { get; set; }
+
+                        /// <summary>
+                        /// 获取或设置是否必填。
+                        /// </summary>
+                        [Newtonsoft.Json.JsonProperty("is_required")]
+                        [Newtonsoft.Json.JsonConverter(typeof(SKIT.JsonConv.NewtonsoftJson.Converters.NumericBooleanConverter))]
+                        [System.Text.Json.Serialization.JsonPropertyName("is_required")]
+                        [System.Text.Json.Serialization.JsonConverter(typeof(SKIT.JsonConv.SystemTextJson.Converters.NumericBooleanConverter))]
+                        public bool IsRequired { get; set; }
+
+                        /// <summary>
+                        /// 获取或设置输入形式。
+                        /// </summary>
+                        [Newtonsoft.Json.JsonProperty("input_format")]
+                        [System.Text.Json.Serialization.JsonPropertyName("input_format")]
+                        public int? InputFormat { get; set; }
+
+                        /// <summary>
+                        /// 获取或设置是否允许自定义值。
+                        /// </summary>
+                        [Newtonsoft.Json.JsonProperty("allow_custom_value")]
+                        [Newtonsoft.Json.JsonConverter(typeof(SKIT.JsonConv.NewtonsoftJson.Converters.NumericBooleanConverter))]
+                        [System.Text.Json.Serialization.JsonPropertyName("allow_custom_value")]
+                        [System.Text.Json.Serialization.JsonConverter(typeof(SKIT.JsonConv.SystemTextJson.Converters.NumericBooleanConverter))]
+                        public bool? AllowCustomValue { get; set; }
+                    }
+
+                    public class NewAttribute : __zz__NewAttribute
+                    {
+                        public static class Types
+                        {
+                            public class PresetValue
+                            {
+                                /// <summary>
+                                /// 获取或设置预设值 ID。
+                                /// </summary>
+                                [Newtonsoft.Json.JsonProperty("id")]
+                                [System.Text.Json.Serialization.JsonPropertyName("id")]
+                                public string? ValueId { get; set; }
+
+                                /// <summary>
+                                /// 获取或设置预设值名称。
+                                /// </summary>
+                                [Newtonsoft.Json.JsonProperty("name")]
+                                [System.Text.Json.Serialization.JsonPropertyName("name")]
+                                public string? ValueName { get; set; }
+                            }
+                        }
+
+                        /// <summary>
+                        /// 获取或设置可选预设值列表。
+                        /// </summary>
+                        [Newtonsoft.Json.JsonProperty("preset_value_list")]
+                        [System.Text.Json.Serialization.JsonPropertyName("preset_value_list")]
+                        public List<Types.PresetValue>? PresetValueList { get; set; }
+                    }
+
                     public class TransactionFee
                     {
                         /// <summary>
@@ -141,28 +227,79 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                         public int DiscountLimit { get; set; }
                     }
 
-                    public class ProductRequirement
+                    public abstract class __zz__ProductRequirement
                     {
                         /// <summary>
                         /// 获取或设置商品标题的编辑要求。
                         /// </summary>
                         [Newtonsoft.Json.JsonProperty("product_title_requirement")]
                         [System.Text.Json.Serialization.JsonPropertyName("product_title_requirement")]
-                        public string? RroductTitleRequirement { get; set; }
+                        public string? ProductTitleRequirement { get; set; }
 
                         /// <summary>
                         /// 获取或设置商品图片的编辑要求。
                         /// </summary>
                         [Newtonsoft.Json.JsonProperty("product_img_requirement")]
                         [System.Text.Json.Serialization.JsonPropertyName("product_img_requirement")]
-                        public string? RroductImageRequirement { get; set; }
+                        public string? ProductImageRequirement { get; set; }
 
                         /// <summary>
                         /// 获取或设置商品描述的编辑要求。
                         /// </summary>
                         [Newtonsoft.Json.JsonProperty("product_desc_requirement")]
                         [System.Text.Json.Serialization.JsonPropertyName("product_desc_requirement")]
-                        public string? RroductDescriptionRequirement { get; set; }
+                        public string? ProductDescriptionRequirement { get; set; }
+                    }
+
+                    public class ProductRequirement : __zz__ProductRequirement
+                    {
+                        public static class Types
+                        {
+                            public class TitleRule
+                            {
+                                public static class Types
+                                {
+                                    public class Parameter
+                                    {
+                                        /// <summary>
+                                        /// 获取或设置属性 ID。
+                                        /// </summary>
+                                        [Newtonsoft.Json.JsonProperty("attr_id")]
+                                        [System.Text.Json.Serialization.JsonPropertyName("attr_id")]
+                                        [System.Text.Json.Serialization.JsonNumberHandling(System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString)]
+                                        public long AttributeId { get; set; }
+
+                                        /// <summary>
+                                        /// 获取或设置属性名称。
+                                        /// </summary>
+                                        [Newtonsoft.Json.JsonProperty("attr_name")]
+                                        [System.Text.Json.Serialization.JsonPropertyName("attr_name")]
+                                        public string? AttributeName { get; set; }
+
+                                        /// <summary>
+                                        /// 获取或设置参数位次。
+                                        /// </summary>
+                                        [Newtonsoft.Json.JsonProperty("position")]
+                                        [System.Text.Json.Serialization.JsonPropertyName("position")]
+                                        public int Position { get; set; }
+                                    }
+                                }
+
+                                /// <summary>
+                                /// 获取或设置标题发品规则的参数列表。
+                                /// </summary>
+                                [Newtonsoft.Json.JsonProperty("param_list")]
+                                [System.Text.Json.Serialization.JsonPropertyName("param_list")]
+                                public List<Types.Parameter>? ParameterList { get; set; }
+                            }
+                        }
+
+                        /// <summary>
+                        /// 获取或设置标题发品规则信息。
+                        /// </summary>
+                        [Newtonsoft.Json.JsonProperty("title_rule")]
+                        [System.Text.Json.Serialization.JsonPropertyName("title_rule")]
+                        public Types.TitleRule? TitleRule { get; set; }
                     }
 
                     public abstract class __zz__SizeChart
@@ -289,6 +426,13 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                 [Newtonsoft.Json.JsonProperty("sale_attr_list")]
                 [System.Text.Json.Serialization.JsonPropertyName("sale_attr_list")]
                 public List<Types.SaleAttribute>? SaleAttributeList { get; set; }
+
+                /// <summary>
+                /// 获取或设置新属性列表。
+                /// </summary>
+                [Newtonsoft.Json.JsonProperty("new_attr_list")]
+                [System.Text.Json.Serialization.JsonPropertyName("new_attr_list")]
+                public List<Types.NewAttribute>? NewAttributeList { get; set; }
 
                 /// <summary>
                 /// 获取或设置交易佣金信息。
