@@ -21,7 +21,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
         public int Limit { get; set; } = 10;
 
         /// <summary>
-        /// 获取或设置翻页标记。与字段 <see cref="Page"/> 二选一。
+        /// 获取或设置分页游标。与字段 <see cref="Page"/> 二选一。
         /// </summary>
         [Newtonsoft.Json.JsonProperty("last_buffer")]
         [System.Text.Json.Serialization.JsonPropertyName("last_buffer")]

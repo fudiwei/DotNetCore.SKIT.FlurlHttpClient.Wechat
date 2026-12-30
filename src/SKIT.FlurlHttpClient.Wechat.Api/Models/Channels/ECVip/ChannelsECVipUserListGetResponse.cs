@@ -79,7 +79,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
         public bool HasMore { get; set; }
 
         /// <summary>
-        /// 获取或设置下一页翻页游标。
+        /// 获取或设置下一页分页游标。
         /// </summary>
         [Newtonsoft.Json.JsonProperty("last_id")]
         [System.Text.Json.Serialization.JsonPropertyName("last_id")]

@@ -40,10 +40,6 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                         public List<Types.ValueDetail>? ValueDetailList { get; set; }
                     }
 
-                    public class Express : ChannelsECProductAddRequest.Types.Express
-                    {
-                    }
-
                     public abstract class __zz__SKU : ChannelsECProductAddRequest.Types.__zz__SKU
                     {
                         /// <summary>
@@ -77,6 +73,10 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                         [Newtonsoft.Json.JsonProperty("sku_deliver_info")]
                         [System.Text.Json.Serialization.JsonPropertyName("sku_deliver_info")]
                         public SKUDeliverInfo? SKUDeliverInfo { get; set; }
+                    }
+
+                    public class Express : ChannelsECProductAddRequest.Types.Express
+                    {
                     }
 
                     public class SKUDeliverInfo : ChannelsECProductAddRequest.Types.SKUDeliverInfo
@@ -264,6 +264,13 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                 public long? BrandId { get; set; }
 
                 /// <summary>
+                /// 获取或设置 SKU 列表。
+                /// </summary>
+                [Newtonsoft.Json.JsonProperty("skus")]
+                [System.Text.Json.Serialization.JsonPropertyName("skus")]
+                public List<Types.SKU>? SKUList { get; set; }
+
+                /// <summary>
                 /// 获取或设置发货方式。
                 /// </summary>
                 [Newtonsoft.Json.JsonProperty("deliver_method")]
@@ -278,39 +285,11 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                 public Types.Express? Express { get; set; }
 
                 /// <summary>
-                /// 获取或设置商品状态。
-                /// </summary>
-                [Newtonsoft.Json.JsonProperty("status")]
-                [System.Text.Json.Serialization.JsonPropertyName("status")]
-                public int Status { get; set; }
-
-                /// <summary>
-                /// 获取或设置商品子状态。
-                /// </summary>
-                [Newtonsoft.Json.JsonProperty("sub_status")]
-                [System.Text.Json.Serialization.JsonPropertyName("sub_status")]
-                public int? SubStatus { get; set; }
-
-                /// <summary>
-                /// 获取或设置商品草稿状态。
-                /// </summary>
-                [Newtonsoft.Json.JsonProperty("edit_status")]
-                [System.Text.Json.Serialization.JsonPropertyName("edit_status")]
-                public int EditingStatus { get; set; }
-
-                /// <summary>
                 /// 获取或设置 SKU 最低价格（单位：分）。
                 /// </summary>
                 [Newtonsoft.Json.JsonProperty("min_price")]
                 [System.Text.Json.Serialization.JsonPropertyName("min_price")]
                 public int MinPrice { get; set; }
-
-                /// <summary>
-                /// 获取或设置 SKU 列表。
-                /// </summary>
-                [Newtonsoft.Json.JsonProperty("skus")]
-                [System.Text.Json.Serialization.JsonPropertyName("skus")]
-                public List<Types.SKU>? SKUList { get; set; }
 
                 /// <summary>
                 /// 获取或设置限购信息。
@@ -433,6 +412,27 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                 [Newtonsoft.Json.JsonProperty("release_mode")]
                 [System.Text.Json.Serialization.JsonPropertyName("release_mode")]
                 public int? ReleaseMode { get; set; }
+
+                /// <summary>
+                /// 获取或设置商品状态。
+                /// </summary>
+                [Newtonsoft.Json.JsonProperty("status")]
+                [System.Text.Json.Serialization.JsonPropertyName("status")]
+                public int Status { get; set; }
+
+                /// <summary>
+                /// 获取或设置商品子状态。
+                /// </summary>
+                [Newtonsoft.Json.JsonProperty("sub_status")]
+                [System.Text.Json.Serialization.JsonPropertyName("sub_status")]
+                public int? SubStatus { get; set; }
+
+                /// <summary>
+                /// 获取或设置商品草稿状态。
+                /// </summary>
+                [Newtonsoft.Json.JsonProperty("edit_status")]
+                [System.Text.Json.Serialization.JsonPropertyName("edit_status")]
+                public int EditingStatus { get; set; }
             }
 
             public class SaleLimitInfo

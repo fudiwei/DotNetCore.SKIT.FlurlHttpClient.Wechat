@@ -36,10 +36,6 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                 public List<Types.ValueDetail>? ValueDetailList { get; set; }
             }
 
-            public class Express : ChannelsECProductAddRequest.Types.Express
-            {
-            }
-
             public class SKU : ChannelsECProductAddRequest.Types.__zz__SKU
             {
                 /// <summary>
@@ -62,6 +58,10 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                 [Newtonsoft.Json.JsonProperty("sku_deliver_info")]
                 [System.Text.Json.Serialization.JsonPropertyName("sku_deliver_info")]
                 public SKUDeliverInfo? SKUDeliverInfo { get; set; }
+            }
+
+            public class Express : ChannelsECProductAddRequest.Types.Express
+            {
             }
 
             public class SPUDeliverInfo : ChannelsECProductAddRequest.Types.__zz__SPUDeliverInfo
@@ -254,6 +254,13 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
         public List<Types.Qualification>? ProductQualificationList { get; set; }
 
         /// <summary>
+        /// 获取或设置 SKU 列表。
+        /// </summary>
+        [Newtonsoft.Json.JsonProperty("skus")]
+        [System.Text.Json.Serialization.JsonPropertyName("skus")]
+        public List<Types.SKU>? SKUList { get; set; }
+
+        /// <summary>
         /// 获取或设置发货方式。
         /// </summary>
         [Newtonsoft.Json.JsonProperty("deliver_method")]
@@ -273,13 +280,6 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
         [Newtonsoft.Json.JsonProperty("express_info")]
         [System.Text.Json.Serialization.JsonPropertyName("express_info")]
         public Types.Express? Express { get; set; }
-
-        /// <summary>
-        /// 获取或设置 SKU 列表。
-        /// </summary>
-        [Newtonsoft.Json.JsonProperty("skus")]
-        [System.Text.Json.Serialization.JsonPropertyName("skus")]
-        public List<Types.SKU>? SKUList { get; set; }
 
         /// <summary>
         /// 获取或设置限购信息。
@@ -302,7 +302,16 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
         [Newtonsoft.Json.JsonConverter(typeof(SKIT.JsonConv.NewtonsoftJson.Converters.NumericBooleanConverter))]
         [System.Text.Json.Serialization.JsonPropertyName("listing")]
         [System.Text.Json.Serialization.JsonConverter(typeof(SKIT.JsonConv.SystemTextJson.Converters.NumericBooleanConverter))]
-        public bool? RequireListing { get; set; }
+        public bool? IsListing { get; set; }
+
+        [Obsolete("请使用 `IsListing` 属性替代。", error: true)]
+        [Newtonsoft.Json.JsonIgnore]
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool? RequireListing
+        {
+            get { return IsListing; }
+            set { IsListing = value; }
+        }
 
         /// <summary>
         /// 获取或设置是否在店铺首页隐藏。

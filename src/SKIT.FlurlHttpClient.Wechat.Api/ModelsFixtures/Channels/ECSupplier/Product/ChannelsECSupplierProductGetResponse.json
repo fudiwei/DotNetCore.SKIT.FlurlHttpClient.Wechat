@@ -1,0 +1,95 @@
+{
+    "errcode": 0,
+    "errmsg": "ok",
+    "product": {
+        "product_id": 123456789,
+        "title": "示例货品标题",
+        "head_imgs": [
+            "https://mmecimage.cn/p/xxx1"
+        ],
+        "cats": [
+            {
+                "cat_id": 6031
+            },
+            {
+                "cat_id": 6032
+            },
+            {
+                "cat_id": 6033
+            }
+        ],
+        "attrs": [
+            {
+                "attr_key": "产地",
+                "attr_value": "四川成都",
+                "attr_id": 1001,
+                "attr_value_id_list": [
+                    2001
+                ],
+                "input_form": 0
+            },
+            {
+                "attr_key": "材质",
+                "attr_id": 1002,
+                "value_detail_list": [
+                    {
+                        "attr_value_id": 3001,
+                        "attr_value_name": "棉",
+                        "percent": "99.5"
+                    }
+                ],
+                "input_form": 1
+            }
+        ],
+        "head_videos": [
+            {
+                "video_url": "https://mmecimage.cn/p/zzz2"
+            }
+        ],
+        "brand_id": "2100000000",
+        "product_qua_infos": [
+            {
+                "qua_id": 4001,
+                "qua_url": [
+                    "https://mmecimage.cn/p/qqq1"
+                ]
+            }
+        ],
+        "size_chart": {
+            "enable": true,
+            "specification_list": [
+                {
+                    "name": "衣长",
+                    "unit": "cm",
+                    "is_range": false,
+                    "value_list": [
+                        {
+                            "key": "M",
+                            "value": "65"
+                        }
+                    ]
+                }
+            ]
+        },
+        "edit_time": 1750384800,
+        "total_sold_num": 0,
+        "lowest_retail_price_limit": 1,
+        "express_info": {
+            "template_id": "123456",
+            "weight": 500
+        },
+        "after_sale_info": {
+            "after_sale_address_id": "123456"
+        },
+        "status": 5,
+        "skus": [
+            {
+                "sku_id": 123456001,
+                "price_info": {
+                    "cost_price": 1000
+                },
+                "stock_num": 5
+            }
+        ]
+    }
+}

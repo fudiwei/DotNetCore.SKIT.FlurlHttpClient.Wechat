@@ -156,6 +156,15 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
         [Newtonsoft.Json.JsonConverter(typeof(SKIT.JsonConv.NewtonsoftJson.Converters.NumericBooleanConverter))]
         [System.Text.Json.Serialization.JsonPropertyName("listing")]
         [System.Text.Json.Serialization.JsonConverter(typeof(SKIT.JsonConv.SystemTextJson.Converters.NumericBooleanConverter))]
-        public bool? RequireListing { get; set; }
+        public bool? IsListing { get; set; }
+
+        [Obsolete("请使用 `IsListing` 属性替代。", error: true)]
+        [Newtonsoft.Json.JsonIgnore]
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool? RequireListing
+        {
+            get { return IsListing; }
+            set { IsListing = value; }
+        }
     }
 }

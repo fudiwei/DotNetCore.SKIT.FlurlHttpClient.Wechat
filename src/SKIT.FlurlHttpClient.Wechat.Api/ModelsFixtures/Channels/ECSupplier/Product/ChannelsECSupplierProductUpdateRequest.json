@@ -1,0 +1,47 @@
+{
+    "product_id": 10000000089215,
+    "title": "示例货品标题",
+    "head_imgs": [
+        "https://mmecimage.cn/p/xxx1",
+        "https://mmecimage.cn/p/xxx2",
+        "https://mmecimage.cn/p/xxx3"
+    ],
+    "desc_info": {
+        "imgs": [
+            "https://mmecimage.cn/p/yyy1"
+        ]
+    },
+    "cats": [
+        {
+            "cat_id": 6031
+        },
+        {
+            "cat_id": 6032
+        },
+        {
+            "cat_id": 6033
+        }
+    ],
+    "skus": [
+        {
+            "sku_id": 462966903,
+            "price_info": {
+                "cost_price": 1300
+            },
+            "stock_num": 100,
+            "stock_diff": {
+                "diff_type": 1,
+                "num": 10
+            },
+            "sku_attrs": [
+                {
+                    "attr_key": "颜色",
+                    "attr_value": "白色"
+                }
+            ]
+        }
+    ],
+    "express_info": {
+        "template_id": 123456
+    }
+}

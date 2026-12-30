@@ -51,7 +51,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
         public int Limit { get; set; } = 10;
 
         /// <summary>
-        /// 获取或设置翻页标记。
+        /// 获取或设置分页游标。
         /// </summary>
         [Obsolete("相关接口或字段于 2026-06-18 下线。")]
         [Newtonsoft.Json.JsonProperty("last_buffer")]

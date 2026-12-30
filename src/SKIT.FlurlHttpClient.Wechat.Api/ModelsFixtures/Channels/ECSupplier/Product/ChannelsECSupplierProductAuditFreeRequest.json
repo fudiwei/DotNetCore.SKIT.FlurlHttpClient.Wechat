@@ -1,0 +1,24 @@
+{
+    "product_id": 12345466,
+    "skus": [
+        {
+            "sku_id": 1234565,
+            "sku_code": "SKU_1",
+            "price_info": {
+                "cost_price": 500,
+                "suggest_retail_price": 1000,
+                "lowest_retail_price": 800
+            },
+            "stock_diff": {
+                "diff_type": 1,
+                "num": 50
+            }
+        },
+        {
+            "sku_id": 1234557,
+            "is_delete": 1
+        }
+    ],
+    "spu_code": "SPU_123",
+    "deliver_method": 0
+}

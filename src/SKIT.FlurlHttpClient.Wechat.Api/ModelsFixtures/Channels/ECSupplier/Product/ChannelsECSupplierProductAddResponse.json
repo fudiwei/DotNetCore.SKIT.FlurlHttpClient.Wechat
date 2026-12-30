@@ -1,0 +1,8 @@
+{
+    "errcode": 0,
+    "errmsg": "ok",
+    "data": {
+        "product_id": 12345678,
+        "create_time": "2025-01-01 12:00:00"
+    }
+}

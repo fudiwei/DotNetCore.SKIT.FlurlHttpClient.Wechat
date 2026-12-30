@@ -22,7 +22,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
         public long? MasterProductId { get; set; }
 
         /// <summary>
-        /// 获取或设置翻页标记。
+        /// 获取或设置分页游标。
         /// </summary>
         [Newtonsoft.Json.JsonProperty("next_key")]
         [System.Text.Json.Serialization.JsonPropertyName("next_key")]
