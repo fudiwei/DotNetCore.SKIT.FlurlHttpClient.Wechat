@@ -1,0 +1,16 @@
+{
+    "errcode": 0,
+    "errmsg": "ok",
+    "data": {
+        "payment_amount": 160,
+        "subsidy_amount": 40,
+        "efficiency": "一级",
+        "goods_model": "幻夜黑-直板-内置锂离子电池*1/中式旅充*1-NR/LTE/WCDMA/CDMA/GSM 手机-USB线缆",
+        "brand_name": "品牌X",
+        "is_invoice_uploaded": true,
+        "name": "姓名",
+        "invoice_total_amount": 200,
+        "tax_no": "110101199001010000",
+        "goods_name": "幻夜黑-直板-内置锂离子电池*1"
+    }
+}

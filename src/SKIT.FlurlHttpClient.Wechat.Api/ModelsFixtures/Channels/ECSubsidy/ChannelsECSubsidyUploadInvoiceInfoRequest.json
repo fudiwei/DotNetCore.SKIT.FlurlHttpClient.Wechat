@@ -1,0 +1,17 @@
+{
+    "order_id": "3729018433211599360",
+    "invoice_code": "10000000000",
+    "invoice_no": "20000000000",
+    "invoice_date": "1753186232",
+    "invoice_media_id": "P42MmBrcV9r0wWbiMtu33ARIVKtlRsl_HP0HD6zrIn1Ozjq-ZnNlhEL9cvIp2scj",
+    "invoice_type": "10",
+    "invoice_check_code": "07718630802331862941",
+    "invoice_total_amount": 1000,
+    "invoice_tax_amount": 100,
+    "sales_enterprise_name": "销售企业名称",
+    "tax_payer": "5311000006963655XX",
+    "num": 1,
+    "service_name": "笔记本",
+    "invoice_goods_model": "规格型号",
+    "remark": "备注"
+}
