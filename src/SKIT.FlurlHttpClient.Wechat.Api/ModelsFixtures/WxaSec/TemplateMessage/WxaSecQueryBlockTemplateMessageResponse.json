@@ -1,0 +1,14 @@
+{
+    "errcode": 0,
+    "errmsg": "ok",
+    "msginfo": [
+        {
+            "id": 2,
+            "tmpl_msg_id": "HFmHVgm58MAURBrS71k41100-MaDOWVdjAGaBrgLIls",
+            "title": "测试标题",
+            "content": "测试内容",
+            "send_timestamp": 1788796187,
+            "openid": "oxx6ZuPvZLe1VC-jdQSBPAGS-KUQ"
+        }
+    ]
+}

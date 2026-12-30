@@ -456,6 +456,31 @@ namespace SKIT.FlurlHttpClient.Wechat.Api
         }
         #endregion
 
+        #region TemplateMessage
+        /// <summary>
+        /// <para>异步调用 [POST] /wxa/sec/queryblocktmplmsg 接口。</para>
+        /// <para>
+        /// REF: <br/>
+        /// <![CDATA[ https://developers.weixin.qq.com/doc/service/api/notify/template/api_queryblocktmplmsg ]]>
+        /// </para>
+        /// </summary>
+        /// <param name="client"></param>
+        /// <param name="request"></param>
+        /// <param name="cancellationToken"></param>
+        /// <returns></returns>
+        public static async Task<Models.WxaSecQueryBlockTemplateMessageResponse> ExecuteWxaSecQueryBlockTemplateMessageAsync(this WechatApiClient client, Models.WxaSecQueryBlockTemplateMessageRequest request, CancellationToken cancellationToken = default)
+        {
+            if (client is null) throw new ArgumentNullException(nameof(client));
+            if (request is null) throw new ArgumentNullException(nameof(request));
+
+            IFlurlRequest flurlReq = client
+                .CreateFlurlRequest(request, HttpMethod.Post, "wxa", "sec", "queryblocktmplmsg")
+                .SetQueryParam("access_token", request.AccessToken);
+
+            return await client.SendFlurlRequestAsJsonAsync<Models.WxaSecQueryBlockTemplateMessageResponse>(flurlReq, data: request, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+        #endregion
+
         #region Vod
         #region Vod/Authorize
         /// <summary>
