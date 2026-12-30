@@ -23,7 +23,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                     {
                         public static class Types
                         {
-                            public class ValueDetail  : ChannelsECProductAddRequest.Types.Attribute.Types.ValueDetail
+                            public class ValueDetail : ChannelsECProductAddRequest.Types.Attribute.Types.ValueDetail
                             {
                             }
                         }

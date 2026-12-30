@@ -13,7 +13,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
         public string? PolicyNumber { get; set; }
 
         /// <summary>
-        /// 获取或设置保单截止日期时间戳（单位：yyyy-MM-dd）。
+        /// 获取或设置保单截止日期字符串（格式：yyyy-MM-dd）。
         /// </summary>
         [Newtonsoft.Json.JsonProperty("insurance_end_date")]
         [System.Text.Json.Serialization.JsonPropertyName("insurance_end_date")]
