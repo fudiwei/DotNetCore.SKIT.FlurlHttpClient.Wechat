@@ -1,0 +1,38 @@
+{
+    "errcode": 0,
+    "errmsg": "ok",
+    "total": 300,
+    "list": [
+        {
+            "rank_no": 1,
+            "shop_info": {
+                "shop_id": "1511623042521344001",
+                "shop_name": "某店铺A",
+                "head_img_url": "https://.../s1.png"
+            },
+            "metric": {
+                "exposure_heat_index": "86-90",
+                "pay_heat_index": "96-100"
+            }
+        },
+        {
+            "rank_no": 1,
+            "shop_info": {
+                "shop_id": "1511623042521344003",
+                "shop_name": "某店铺C",
+                "head_img_url": "https://.../s3.png"
+            },
+            "metric": {
+                "exposure_heat_index": "66-70",
+                "pay_growth_index": "96-100"
+            }
+        }
+    ],
+    "data_status": {
+        "checked": true,
+        "yesterday": "2026-11-15",
+        "yesterday_ready": false,
+        "errcode": 20024001,
+        "errmsg": "yesterday data not ready"
+    }
+}

@@ -1,0 +1,36 @@
+{
+    "errcode": 0,
+    "errmsg": "ok",
+    "list": [
+        {
+            "rank_no": 1,
+            "video_info": {
+                "feed_id": "—",
+                "feed_title": "某短视频标题A#话题",
+                "cover_url": "https://.../v1.png",
+                "publish_time": 1716537600,
+                "finder_username": "某账号usernameA",
+                "nickname": "—"
+            },
+            "metric": {
+                "watch_heat_index": "61-65",
+                "pay_heat_index": "96-100"
+            }
+        },
+        {
+            "rank_no": 2,
+            "video_info": {
+                "feed_id": "—",
+                "feed_title": "某短视频标题B",
+                "cover_url": "https://.../v2.png",
+                "publish_time": 1716537600,
+                "finder_username": "某账号usernameB",
+                "nickname": "—"
+            },
+            "metric": {
+                "watch_heat_index": "66-70",
+                "pay_heat_index": "96-100"
+            }
+        }
+    ]
+}

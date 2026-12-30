@@ -1,0 +1,39 @@
+{
+    "errcode": 0,
+    "errmsg": "ok",
+    "dimension_list": [
+        {
+            "axis": [
+                {
+                    "dim": "DIM_CATEGORY",
+                    "dim_value": "香水/香膏"
+                }
+            ],
+            "metric": {
+                "pay_gmv": "6496",
+                "pay_order_cnt": "196",
+                "pay_uv": "171",
+                "product_click_uv": "197",
+                "pay_gmv_per_uv": "247",
+                "pay_product_id_cnt": "2",
+                "pay_product_cnt": "3",
+                "pay_gmv_per_product_cnt": "2165"
+            },
+            "category": {
+                "cat_id_1_": "6870",
+                "cat_id_2_": "6911",
+                "cat_id_3_": "6931",
+                "cat_name_1": "美妆护肤",
+                "cat_name_2": "香水彩妆",
+                "cat_name_3": "香水/香膏"
+            }
+        }
+    ],
+    "data_status": {
+        "checked": true,
+        "yesterday": "2026-11-15",
+        "yesterday_ready": false,
+        "errcode": 20024001,
+        "errmsg": "yesterday data not ready"
+    }
+}

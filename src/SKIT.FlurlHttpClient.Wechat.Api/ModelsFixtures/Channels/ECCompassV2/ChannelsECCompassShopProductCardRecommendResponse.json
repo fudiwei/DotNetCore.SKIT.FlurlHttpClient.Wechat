@@ -1,0 +1,34 @@
+{
+    "errcode": 0,
+    "errmsg": "ok",
+    "total": 100,
+    "dimension_list": [
+        {
+            "axis": [
+                {
+                    "dim": "DIM_PRODUCT",
+                    "dim_value": "某商品标题"
+                }
+            ],
+            "product_info": {
+                "product_id": "1511623042521344001",
+                "product_name": "某商品标题",
+                "img_url": "https://.../p1.png",
+                "selling_price": "9900"
+            },
+            "metric": {
+                "product_view_cnt": "800",
+                "product_click_cnt": "220",
+                "pay_gmv": "99000",
+                "pay_order_cnt": "12"
+            }
+        }
+    ],
+    "data_status": {
+        "checked": true,
+        "yesterday": "2026-11-15",
+        "yesterday_ready": false,
+        "errcode": 20024001,
+        "errmsg": "yesterday data not ready"
+    }
+}

@@ -1,0 +1,9 @@
+{
+    "begin_date": "20261124",
+    "end_date": "20261130",
+    "dimensions": [
+        "DIM_PRODUCT"
+    ],
+    "limit": 10,
+    "offset": 0
+}

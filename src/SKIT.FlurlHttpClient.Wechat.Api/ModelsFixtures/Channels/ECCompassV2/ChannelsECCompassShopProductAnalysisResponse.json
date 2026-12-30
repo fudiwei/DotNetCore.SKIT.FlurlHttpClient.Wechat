@@ -1,0 +1,61 @@
+{
+    "errcode": 0,
+    "errmsg": "ok",
+    "total": 196,
+    "dimension_list": [
+        {
+            "axis": [
+                {
+                    "dim": "DIM_PRODUCT",
+                    "dim_value": "某商品标题A"
+                }
+            ],
+            "product_info": {
+                "product_id": "1511623042521344001",
+                "product_name": "某商品标题A",
+                "img_url": "https://example.com/img/1511623042521344001.jpg",
+                "selling_price": "9900"
+            },
+            "metric": {
+                "product_click_uv": "18200",
+                "product_click_cnt": "45300",
+                "create_gmv": "3520000",
+                "create_order_cnt": "1100",
+                "pay_gmv": "3260000",
+                "pay_order_cnt": "980",
+                "pay_uv": "860",
+                "pay_product_cnt": "1020",
+                "pay_gmv_per_uv": "3790",
+                "refund_gmv": "120000"
+            }
+        },
+        {
+            "axis": [
+                {
+                    "dim": "DIM_PRODUCT",
+                    "dim_value": "某商品标题B"
+                }
+            ],
+            "product_info": {
+                "product_id": "1511623042521344002",
+                "product_name": "某商品标题B",
+                "img_url": "https://example.com/img/1511623042521344002.jpg",
+                "selling_price": "12900"
+            },
+            "metric": {
+                "pay_gmv": "1580000",
+                "pay_order_cnt": "470",
+                "pay_uv": "410",
+                "pay_product_cnt": "490",
+                "product_click_uv": "9100"
+            }
+        }
+    ],
+    "data_status": {
+        "checked": true,
+        "yesterday": "2026-11-15",
+        "yesterday_ready": false,
+        "errcode": 20024001,
+        "errmsg": "yesterday data not ready"
+    }
+}

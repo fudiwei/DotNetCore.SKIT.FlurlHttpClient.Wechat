@@ -1,0 +1,38 @@
+{
+    "errcode": 0,
+    "errmsg": "ok",
+    "biz_id": "3850759290",
+    "list": [
+        {
+            "categoryId": 10000183,
+            "categoryName": "运动户外",
+            "sub": [
+                {
+                    "categoryId": 10000184,
+                    "categoryName": "体育用品",
+                    "sub": [
+                        {
+                            "categoryId": 6935,
+                            "categoryName": "乒乓球"
+                        },
+                        {
+                            "categoryId": 6936,
+                            "categoryName": "乒乓球发球机"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "categoryId": 10000204,
+            "categoryName": "家装建材",
+            "sub": [
+                {
+                    "categoryId": 10000506,
+                    "categoryName": "烧烤用品",
+                    "sub": []
+                }
+            ]
+        }
+    ]
+}

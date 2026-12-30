@@ -1,0 +1,39 @@
+{
+    "errcode": 0,
+    "errmsg": "ok",
+    "dimension_list": [
+        {
+            "axis": [
+                {
+                    "dim": "DIM_DAY",
+                    "dim_value": "20240514"
+                },
+                {
+                    "dim": "DIM_SELF_VIDEO_ACCOUNT",
+                    "dim_value": "某自营视频号"
+                }
+            ],
+            "account_info": {
+                "account_id": "uniq-8812",
+                "nickname": "某自营视频号",
+                "head_img_url": "https://example.com/head/8812.jpg",
+                "account_type": 1,
+                "industry": "美妆护肤"
+            },
+            "metric": {
+                "feed_cnt": "6",
+                "feed_play_cnt": "201000",
+                "pay_gmv": "20100",
+                "pay_order_cnt": "61",
+                "pay_uv": "52"
+            }
+        }
+    ],
+    "data_status": {
+        "checked": true,
+        "yesterday": "2026-11-15",
+        "yesterday_ready": false,
+        "errcode": 20024001,
+        "errmsg": "yesterday data not ready"
+    }
+}

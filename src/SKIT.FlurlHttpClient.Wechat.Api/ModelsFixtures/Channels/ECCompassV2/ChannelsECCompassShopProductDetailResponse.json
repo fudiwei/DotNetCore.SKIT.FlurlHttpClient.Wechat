@@ -1,0 +1,40 @@
+{
+    "errcode": 0,
+    "errmsg": "ok",
+    "product_info": {
+        "product_id": "1511623042521344001",
+        "product_name": "某商品标题",
+        "img_url": "https://example.com/img/1511623042521344001.jpg",
+        "selling_price": "9900"
+    },
+    "dimension_list": [
+        {
+            "axis": [
+                {
+                    "dim": "DIM_SKU",
+                    "dim_value": "规格一"
+                }
+            ],
+            "sku_info": {
+                "sku_name": "规格一",
+                "pay_gmv": "1860000",
+                "pay_order_cnt": "520",
+                "pay_product_cnt": "610",
+                "pay_refund_gmv": "42000",
+                "pay_refund_order_cnt": "12",
+                "pay_refund_product_cnt": "14"
+            },
+            "metric": {
+                "pay_gmv": "1860000",
+                "pay_order_cnt": "520"
+            }
+        }
+    ],
+    "data_status": {
+        "checked": true,
+        "yesterday": "2026-11-15",
+        "yesterday_ready": false,
+        "errcode": 20024001,
+        "errmsg": "yesterday data not ready"
+    }
+}

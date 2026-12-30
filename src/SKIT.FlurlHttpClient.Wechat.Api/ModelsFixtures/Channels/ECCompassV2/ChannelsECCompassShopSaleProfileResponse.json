@@ -1,0 +1,29 @@
+{
+    "errcode": 0,
+    "errmsg": "ok",
+    "field_list": [ "gender" ],
+    "data_list": [
+        {
+            "dim_key": "gender",
+            "dim_value_list": [
+                {
+                    "dim_value": "女",
+                    "user_cnt": "1200",
+                    "ratio": "0.35"
+                },
+                {
+                    "dim_value": "男",
+                    "user_cnt": "800",
+                    "ratio": "0.23"
+                }
+            ]
+        }
+    ],
+    "data_status": {
+        "checked": true,
+        "yesterday": "2026-11-15",
+        "yesterday_ready": false,
+        "errcode": 20024001,
+        "errmsg": "yesterday data not ready"
+    }
+}

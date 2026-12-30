@@ -1,0 +1,5 @@
+{
+    "begin_date": "20240514",
+    "end_date": "20240515",
+    "dimensions": [ "DIM_DAY", "DIM_SELF_LIVE_ACCOUNT" ]
+}

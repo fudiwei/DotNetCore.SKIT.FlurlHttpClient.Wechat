@@ -1,0 +1,30 @@
+{
+    "errcode": 0,
+    "errmsg": "ok",
+    "total": 500,
+    "list": [
+        {
+            "rank_no": 1,
+            "metric": {
+                "query": "手机壳",
+                "expose_uv_index": "91-95",
+                "click_rate_bucket": "30%-40%"
+            }
+        },
+        {
+            "rank_no": 1,
+            "metric": {
+                "query": "苹果",
+                "expose_uv_growth_rate_index": "86-90",
+                "click_rate_bucket": "5%-7.5%"
+            }
+        }
+    ],
+    "data_status": {
+        "checked": true,
+        "yesterday": "2026-11-15",
+        "yesterday_ready": false,
+        "errcode": 20024001,
+        "errmsg": "yesterday data not ready"
+    }
+}

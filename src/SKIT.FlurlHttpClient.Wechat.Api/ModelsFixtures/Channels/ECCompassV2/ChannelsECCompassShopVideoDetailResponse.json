@@ -1,0 +1,37 @@
+{
+    "errcode": 0,
+    "errmsg": "ok",
+    "dimension_list": [
+        {
+            "axis": [
+                {
+                    "dim": "DIM_TALENT_VIDEO",
+                    "dim_value": "夏日好物开箱"
+                }
+            ],
+            "video_info": {
+                "video_title": "夏日好物开箱",
+                "start_time": 1716537600,
+                "end_time": 1716544800,
+                "cover_url": "https://example.com/cover/77001.jpg",
+                "video_id": "export-77001",
+                "head_url": "https://example.com/head/9021.jpg",
+                "finder_username": "vhs_talent_9021",
+                "nickname": "某带货视频号A",
+                "video_status": 0
+            },
+            "metric": {
+                "feed_play_cnt": "45300",
+                "feed_like_cnt": "1820",
+                "product_expose_cnt": "22000",
+                "product_click_cnt": "3100",
+                "expose_click_rate": "14.1",
+                "click_pay_rate": "8.6",
+                "pay_gmv": "32600",
+                "pay_order_cnt": "980",
+                "pay_uv": "860",
+                "gpm": "719"
+            }
+        }
+    ]
+}

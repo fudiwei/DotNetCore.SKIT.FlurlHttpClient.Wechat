@@ -1,0 +1,36 @@
+{
+    "errcode": 0,
+    "errmsg": "ok",
+    "dimension_list": [
+        {
+            "axis": [
+                {
+                    "dim": "DIM_TALENT_LIVE_ROOM",
+                    "dim_value": "夏季上新专场"
+                }
+            ],
+            "live_info": {
+                "live_title": "夏季上新专场",
+                "start_time": 1716537600,
+                "end_time": 1716544800,
+                "cover_url": "https://example.com/cover/77001.jpg",
+                "live_id": "live-77001",
+                "head_url": "https://example.com/head/9021.jpg",
+                "finder_username": "vhs_talent_9021",
+                "nickname": "某带货视频号A",
+                "live_status": 0
+            },
+            "metric": {
+                "watch_uv": "18200",
+                "watch_pv": "45300",
+                "max_online_uv": "3200",
+                "avg_watch_seconds": "184",
+                "pay_gmv": "326000",
+                "pay_order_cnt": "980",
+                "pay_uv": "860",
+                "gmv_per_thousand_watch": "7199",
+                "refund_gmv": "12000"
+            }
+        }
+    ]
+}

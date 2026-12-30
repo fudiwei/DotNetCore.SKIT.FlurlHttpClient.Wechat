@@ -1,0 +1,6 @@
+{
+    "begin_date": "20240514",
+    "end_date": "20240520",
+    "user_type": "USER_BUY",
+    "field_list": [ "gender", "age" ]
+}

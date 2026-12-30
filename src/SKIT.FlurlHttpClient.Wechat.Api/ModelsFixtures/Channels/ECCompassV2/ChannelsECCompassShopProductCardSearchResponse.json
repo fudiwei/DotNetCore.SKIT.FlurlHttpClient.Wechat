@@ -1,0 +1,32 @@
+{
+    "errcode": 0,
+    "errmsg": "ok",
+    "total": 200,
+    "dimension_list": [
+        {
+            "axis": [
+                {
+                    "dim": "DIM_SEARCH_WORD",
+                    "dim_value": "连衣裙"
+                }
+            ],
+            "search_word_info": {
+                "query": "连衣裙",
+                "rank_index": 1
+            },
+            "metric": {
+                "product_view_cnt": "3000",
+                "product_click_cnt": "860",
+                "pay_uv": "120",
+                "pay_gmv": "450000"
+            }
+        }
+    ],
+    "data_status": {
+        "checked": true,
+        "yesterday": "2026-11-15",
+        "yesterday_ready": false,
+        "errcode": 20024001,
+        "errmsg": "yesterday data not ready"
+    }
+}

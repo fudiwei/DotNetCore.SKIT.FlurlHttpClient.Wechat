@@ -1,0 +1,42 @@
+{
+    "errcode": 0,
+    "errmsg": "ok",
+    "total": 500,
+    "list": [
+        {
+            "rank_no": 1,
+            "product_info": {
+                "product_id": "1511623042521344001",
+                "product_name": "某商品标题A",
+                "img_url": "https://.../p1.png",
+                "selling_price": "129900",
+                "shop_name": "某店铺A"
+            },
+            "metric": {
+                "exposure_heat_index": "96-100",
+                "pay_heat_index": "96-100"
+            }
+        },
+        {
+            "rank_no": 1,
+            "product_info": {
+                "product_id": "1511623042521344003",
+                "product_name": "某商品标题C",
+                "img_url": "https://.../p3.png",
+                "selling_price": "999900",
+                "shop_name": "某店铺D"
+            },
+            "metric": {
+                "exposure_heat_index": "61-65",
+                "pay_growth_index": "91-95"
+            }
+        }
+    ],
+    "data_status": {
+        "checked": true,
+        "yesterday": "2026-11-15",
+        "yesterday_ready": false,
+        "errcode": 20024001,
+        "errmsg": "yesterday data not ready"
+    }
+}
