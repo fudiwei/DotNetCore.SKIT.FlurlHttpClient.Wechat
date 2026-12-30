@@ -47,7 +47,17 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                                         public int LuxuryGuarantee { get; set; }
                                     }
 
-                                    public class LogisticsService
+                                    public abstract class __zz__LogisticsService
+                                    {
+                                        /// <summary>
+                                        /// 获取或设置优质快递发货类型。
+                                        /// </summary>
+                                        [Newtonsoft.Json.JsonProperty("quality_express")]
+                                        [System.Text.Json.Serialization.JsonPropertyName("quality_express")]
+                                        public int QualityExpress { get; set; }
+                                    }
+
+                                    public class LogisticsService : __zz__LogisticsService
                                     {
                                         public static class Types
                                         {
@@ -146,13 +156,6 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                                         [Newtonsoft.Json.JsonProperty("face_activation")]
                                         [System.Text.Json.Serialization.JsonPropertyName("face_activation")]
                                         public Types.FaceActivation? FaceActivation { get; set; }
-
-                                        /// <summary>
-                                        /// 获取或设置优质快递发货类型。
-                                        /// </summary>
-                                        [Newtonsoft.Json.JsonProperty("quality_express")]
-                                        [System.Text.Json.Serialization.JsonPropertyName("quality_express")]
-                                        public int QualityExpress { get; set; }
                                     }
 
                                     public class SKUDeliverInfo

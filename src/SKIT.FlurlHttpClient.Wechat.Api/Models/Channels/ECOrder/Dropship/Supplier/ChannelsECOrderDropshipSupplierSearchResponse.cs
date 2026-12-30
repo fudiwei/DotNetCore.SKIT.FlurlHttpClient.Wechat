@@ -7,7 +7,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
     {
         public static class Types
         {
-            public class Pagination : ChannelsECOrderDropshipSupplierSearchRequest.Types.Pagination
+            public class Pagination : ChannelsECOrderDropshipListResponse.Types.Pagination
             {
             }
         }

@@ -58,7 +58,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                         public string? PresentId { get; set; }
 
                         /// <summary>
-                        /// 获取或设置群送礼关联订单号 ID 列表。
+                        /// 获取或设置群送礼关联订单 ID 列表。
                         /// </summary>
                         [Newtonsoft.Json.JsonProperty("group_present_sub_order_id_list")]
                         [Newtonsoft.Json.JsonConverter(typeof(SKIT.JsonConv.NewtonsoftJson.Converters.StringifiedStringListWithCommaSplitConverter))]

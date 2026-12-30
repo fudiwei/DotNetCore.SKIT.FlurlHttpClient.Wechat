@@ -191,7 +191,8 @@ namespace SKIT.FlurlHttpClient.Wechat.Api
         /// <para>异步调用 [GET] /shop/ec/category/all 接口。</para>
         /// <para>
         /// REF: <br/>
-        /// <![CDATA[ https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-category/api_getallcategory.html ]]>
+        /// <![CDATA[ https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-category/api_getallcategory.html ]]> <br/>
+        /// <![CDATA[ https://developers.weixin.qq.com/doc/store/supplier/api/supply/supply-category/api_getallcategory.html ]]>
         /// </para>
         /// </summary>
         /// <param name="client"></param>
@@ -214,7 +215,8 @@ namespace SKIT.FlurlHttpClient.Wechat.Api
         /// <para>异步调用 [POST] /shop/ec/category/detail 接口。</para>
         /// <para>
         /// REF: <br/>
-        /// <![CDATA[ https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-category/api_getcategorydetail.html ]]>
+        /// <![CDATA[ https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-category/api_getcategorydetail.html ]]> <br/>
+        /// <![CDATA[ https://developers.weixin.qq.com/doc/store/supplier/api/supply/supply-category/api_getcategorydetail.html ]]>
         /// </para>
         /// </summary>
         /// <param name="client"></param>
@@ -237,7 +239,8 @@ namespace SKIT.FlurlHttpClient.Wechat.Api
         /// <para>异步调用 [POST] /shop/ec/category/audit/cancel 接口。</para>
         /// <para>
         /// REF: <br/>
-        /// <![CDATA[ https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-category/api_cancelauditcategory.html ]]>
+        /// <![CDATA[ https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-category/api_cancelauditcategory.html ]]> <br/>
+        /// <![CDATA[ https://developers.weixin.qq.com/doc/store/supplier/api/supply/supply-category/api_cancelauditcategory.html ]]>
         /// </para>
         /// </summary>
         /// <param name="client"></param>
@@ -285,7 +288,8 @@ namespace SKIT.FlurlHttpClient.Wechat.Api
         /// <para>异步调用 [POST] /shop/ec/category/getcategoryproductrule 接口。</para>
         /// <para>
         /// REF: <br/>
-        /// <![CDATA[ https://developers.weixin.qq.com/doc/store/shop/API/category-rule/api_getcategoryproductrule.html ]]>
+        /// <![CDATA[ https://developers.weixin.qq.com/doc/store/shop/API/category-rule/api_getcategoryproductrule.html ]]> <br/>
+        /// <![CDATA[ https://developers.weixin.qq.com/doc/store/supplier/api/supply/supply-product/api_getcategoryproductrule.html ]]>
         /// </para>
         /// </summary>
         /// <param name="client"></param>
@@ -308,7 +312,8 @@ namespace SKIT.FlurlHttpClient.Wechat.Api
         /// <para>异步调用 [POST] /shop/ec/category/getbizcatflowlist 接口。</para>
         /// <para>
         /// REF: <br/>
-        /// <![CDATA[ https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-category/api_getbizcatflowlist.html ]]>
+        /// <![CDATA[ https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-category/api_getbizcatflowlist.html ]]> <br/>
+        /// <![CDATA[ https://developers.weixin.qq.com/doc/store/supplier/api/supply/supply-category/api_getbizcatflowlist.html ]]>
         /// </para>
         /// </summary>
         /// <param name="client"></param>
@@ -331,7 +336,8 @@ namespace SKIT.FlurlHttpClient.Wechat.Api
         /// <para>异步调用 [POST] /shop/ec/category/getbizcatflowdetail 接口。</para>
         /// <para>
         /// REF: <br/>
-        /// <![CDATA[ https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-category/api_getbizcatflowdetail.html ]]>
+        /// <![CDATA[ https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-category/api_getbizcatflowdetail.html ]]> <br/>
+        /// <![CDATA[ https://developers.weixin.qq.com/doc/store/supplier/api/supply/supply-category/api_getbizcatflowdetail.html ]]>
         /// </para>
         /// </summary>
         /// <param name="client"></param>
@@ -354,7 +360,8 @@ namespace SKIT.FlurlHttpClient.Wechat.Api
         /// <para>异步调用 [POST] /shop/ec/category/get_category_relation_list 接口。</para>
         /// <para>
         /// REF: <br/>
-        /// <![CDATA[ https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-category/api_getcategoryrelationlist.html ]]>
+        /// <![CDATA[ https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-category/api_getcategoryrelationlist.html ]]> <br/>
+        /// <![CDATA[ https://developers.weixin.qq.com/doc/store/supplier/api/supply/supply-category/api_getcategoryrelationlist.html ]]>
         /// </para>
         /// </summary>
         /// <param name="client"></param>
@@ -377,7 +384,8 @@ namespace SKIT.FlurlHttpClient.Wechat.Api
         /// <para>异步调用 [POST] /shop/ec/category/get_category_relation_detail 接口。</para>
         /// <para>
         /// REF: <br/>
-        /// <![CDATA[ https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-category/api_getcategoryrelationdetail.html ]]>
+        /// <![CDATA[ https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-category/api_getcategoryrelationdetail.html ]]> <br/>
+        /// <![CDATA[ https://developers.weixin.qq.com/doc/store/supplier/api/supply/supply-category/api_getcategoryrelationdetail.html ]]>
         /// </para>
         /// </summary>
         /// <param name="client"></param>

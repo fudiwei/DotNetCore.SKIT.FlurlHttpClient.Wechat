@@ -1,0 +1,18 @@
+{
+    "create_time_range": {
+        "start_time": 1780000000,
+        "end_time": 1780500000
+    },
+    "update_time_range": {
+        "start_time": 1780000000,
+        "end_time": 1780500000
+    },
+    "status": 100,
+    "shop_appid": "wx1234567890abcdef",
+    "page_info": {
+        "offset": 0,
+        "limit": 100,
+        "next_key": "NEXT_KEY"
+    },
+    "order_id": "3705115058471208928"
+}

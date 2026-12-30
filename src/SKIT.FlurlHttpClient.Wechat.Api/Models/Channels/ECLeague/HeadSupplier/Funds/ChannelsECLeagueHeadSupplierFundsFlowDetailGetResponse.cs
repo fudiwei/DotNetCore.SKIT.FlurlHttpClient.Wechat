@@ -61,7 +61,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                 public DateTimeOffset BookkeepingTIme { get; set; }
 
                 /// <summary>
-                /// 获取或设置关联订单号。
+                /// 获取或设置关联订单 ID。
                 /// </summary>
                 [Newtonsoft.Json.JsonProperty("order_id")]
                 [System.Text.Json.Serialization.JsonPropertyName("order_id")]

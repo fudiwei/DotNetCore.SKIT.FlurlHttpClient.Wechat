@@ -481,7 +481,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                 public Types.ProductInfo? ProductInfo { get; set; }
 
                 /// <summary>
-                /// 获取或设置店铺信息。
+                /// 获取或设置小店信息。
                 /// </summary>
                 [Newtonsoft.Json.JsonProperty("shop")]
                 [System.Text.Json.Serialization.JsonPropertyName("shop")]

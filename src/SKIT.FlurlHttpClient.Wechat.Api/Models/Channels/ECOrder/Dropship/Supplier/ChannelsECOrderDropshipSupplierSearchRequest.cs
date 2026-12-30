@@ -45,7 +45,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                 public int? Status { get; set; }
 
                 /// <summary>
-                /// 获取或设置订单号。
+                /// 获取或设置订单 ID。
                 /// </summary>
                 [Newtonsoft.Json.JsonProperty("order_id")]
                 [System.Text.Json.Serialization.JsonPropertyName("order_id")]
@@ -80,7 +80,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                 public string? MerchantNotes { get; set; }
             }
 
-            public class Pagination : ChannelsECOrderDropshipSupplierListRequest.Types.Pagination
+            public class Pagination : ChannelsECOrderDropshipListRequest.Types.Pagination
             {
             }
         }

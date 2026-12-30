@@ -42,14 +42,14 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                         public long StartTimestamp { get; set; }
 
                         /// <summary>
-                        /// 获取或设置主播视频号。
+                        /// 获取或设置主播视频号原始 ID。
                         /// </summary>
                         [Newtonsoft.Json.JsonProperty("finder_username")]
                         [System.Text.Json.Serialization.JsonPropertyName("finder_username")]
                         public string? FinderUsername { get; set; }
 
                         /// <summary>
-                        /// 获取或设置主播昵称。
+                        /// 获取或设置主播视频号昵称。
                         /// </summary>
                         [Newtonsoft.Json.JsonProperty("nickname")]
                         [System.Text.Json.Serialization.JsonPropertyName("nickname")]

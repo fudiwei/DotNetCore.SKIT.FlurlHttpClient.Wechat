@@ -128,21 +128,21 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                         public long EndTimestamp { get; set; }
 
                         /// <summary>
-                        /// 获取或设置主播视频号。
+                        /// 获取或设置主播视频号原始 ID。
                         /// </summary>
                         [Newtonsoft.Json.JsonProperty("finder_username")]
                         [System.Text.Json.Serialization.JsonPropertyName("finder_username")]
                         public string? FinderUsername { get; set; }
 
                         /// <summary>
-                        /// 获取或设置主播昵称。
+                        /// 获取或设置主播视频号昵称。
                         /// </summary>
                         [Newtonsoft.Json.JsonProperty("nickname")]
                         [System.Text.Json.Serialization.JsonPropertyName("nickname")]
                         public string? FinderNickname { get; set; }
 
                         /// <summary>
-                        /// 获取或设置主播头像 URL。
+                        /// 获取或设置主播视频号头像 URL。
                         /// </summary>
                         [Newtonsoft.Json.JsonProperty("head_url")]
                         [System.Text.Json.Serialization.JsonPropertyName("head_url")]

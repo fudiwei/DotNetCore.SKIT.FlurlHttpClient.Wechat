@@ -177,7 +177,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                 public List<Types.Box>? BoxList { get; set; }
 
                 /// <summary>
-                /// 获取或设置订单号。
+                /// 获取或设置订单 ID。
                 /// </summary>
                 [Newtonsoft.Json.JsonProperty("orderId")]
                 [System.Text.Json.Serialization.JsonPropertyName("orderId")]

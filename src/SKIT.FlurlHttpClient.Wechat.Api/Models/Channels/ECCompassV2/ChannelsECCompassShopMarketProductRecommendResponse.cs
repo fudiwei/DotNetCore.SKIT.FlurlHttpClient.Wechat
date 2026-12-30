@@ -14,7 +14,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                     public class ProductInfo : ChannelsECCompassShopProductCardSearchResponse.Types.Dimension.Types.ProductInfo
                     {
                         /// <summary>
-                        /// 获取或设置所属店铺名称。
+                        /// 获取或设置所属小店名称。
                         /// </summary>
                         [Newtonsoft.Json.JsonProperty("shop_name")]
                         [System.Text.Json.Serialization.JsonPropertyName("shop_name")]

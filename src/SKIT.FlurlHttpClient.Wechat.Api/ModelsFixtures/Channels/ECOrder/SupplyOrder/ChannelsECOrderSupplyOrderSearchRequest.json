@@ -1,0 +1,31 @@
+{
+    "search_condition": {
+        "order_id": 3705115058471208928,
+        "supplier_appid": "wxabcdef1234567890",
+        "status": 100,
+        "create_time_range": {
+            "start_time": 1780000000,
+            "end_time": 1780500000
+        },
+        "waybill_id": "WAYBILL_ID",
+        "order_create_time_range": {
+            "start_time": 1780000000,
+            "end_time": 1780500000
+        },
+        "product_code": "PRODUCT_CODE",
+        "spu_name": "货品名称",
+        "tel_last4": "0000",
+        "user_name": "姓名",
+        "supplier_appname": "供货商名称",
+        "merchant_notes": "商家备注",
+        "update_time_range": {
+            "start_time": 1780000000,
+            "end_time": 1780500000
+        }
+    },
+    "page_info": {
+        "offset": 0,
+        "limit": 100,
+        "next_key": "NEXT_KEY"
+    }
+}

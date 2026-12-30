@@ -10,6 +10,13 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
             public class AuthInfo
             {
                 /// <summary>
+                /// 获取或设置小程序原始 ID。
+                /// </summary>
+                [Newtonsoft.Json.JsonProperty("auth_wxa_username")]
+                [System.Text.Json.Serialization.JsonPropertyName("auth_wxa_username")]
+                public string? MiniProgramUsername { get; set; }
+
+                /// <summary>
                 /// 获取或设置小程序 AppId。
                 /// </summary>
                 [Newtonsoft.Json.JsonProperty("auth_wxa_appid")]
@@ -22,13 +29,6 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                 [Newtonsoft.Json.JsonProperty("auth_wxa_path")]
                 [System.Text.Json.Serialization.JsonPropertyName("auth_wxa_path")]
                 public string? MiniProgramPagePath { get; set; }
-
-                /// <summary>
-                /// 获取或设置小程序名称。
-                /// </summary>
-                [Newtonsoft.Json.JsonProperty("auth_wxa_username")]
-                [System.Text.Json.Serialization.JsonPropertyName("auth_wxa_username")]
-                public string? MiniProgramName { get; set; }
 
                 /// <summary>
                 /// 获取或设置授权链接。

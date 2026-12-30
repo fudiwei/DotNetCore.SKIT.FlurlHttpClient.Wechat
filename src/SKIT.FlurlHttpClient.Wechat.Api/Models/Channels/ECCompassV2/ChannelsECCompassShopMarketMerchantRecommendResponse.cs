@@ -14,21 +14,21 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                     public class ShopInfo
                     {
                         /// <summary>
-                        /// 获取或设置店铺 ID。
+                        /// 获取或设置小店 ID。
                         /// </summary>
                         [Newtonsoft.Json.JsonProperty("shop_id")]
                         [System.Text.Json.Serialization.JsonPropertyName("shop_id")]
                         public string? ShopId { get; set; }
 
                         /// <summary>
-                        /// 获取或设置店铺名称。
+                        /// 获取或设置小店名称。
                         /// </summary>
                         [Newtonsoft.Json.JsonProperty("shop_name")]
                         [System.Text.Json.Serialization.JsonPropertyName("shop_name")]
                         public string? ShopName { get; set; }
 
                         /// <summary>
-                        /// 获取或设置店铺头像 URL。
+                        /// 获取或设置小店头像 URL。
                         /// </summary>
                         [Newtonsoft.Json.JsonProperty("head_img_url")]
                         [System.Text.Json.Serialization.JsonPropertyName("head_img_url")]
@@ -68,7 +68,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                 public int RankNumber { get; set; }
 
                 /// <summary>
-                /// 获取或设置店铺信息。
+                /// 获取或设置小店信息。
                 /// </summary>
                 [Newtonsoft.Json.JsonProperty("shop_info")]
                 [System.Text.Json.Serialization.JsonPropertyName("shop_info")]

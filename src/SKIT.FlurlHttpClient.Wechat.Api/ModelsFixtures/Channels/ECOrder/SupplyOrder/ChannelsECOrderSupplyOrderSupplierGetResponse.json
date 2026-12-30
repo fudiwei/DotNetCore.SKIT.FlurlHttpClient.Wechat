@@ -1,0 +1,165 @@
+{
+    "errcode": 0,
+    "errmsg": "ok",
+    "supply_order": {
+        "supply_order_id": "3705115058471208000",
+        "create_time": 1780000000,
+        "update_time": 1780000000,
+        "status": 100,
+        "supplier_appid": "wxabcdef1234567890",
+        "supplier_name": "供货商名称",
+        "shop_appid": "wx1234567890abcdef",
+        "shop_name": "店铺名称",
+        "order_id": "3705115058471208928",
+        "supply_order_detail": {
+            "product_infos": [
+                {
+                    "product_id": "10000000000000",
+                    "sku_id": "20000000000000",
+                    "thumb_img": "https://store.mp.video.tencent-cloud.com/thumb.jpg",
+                    "sale_price": 100,
+                    "sku_cnt": 1,
+                    "title": "商品标题",
+                    "on_aftersale_sku_cnt": 0,
+                    "finish_aftersale_sku_cnt": 0,
+                    "sku_code": "SKU_CODE",
+                    "market_price": 100,
+                    "sku_attrs": [
+                        {
+                            "attr_key": "颜色",
+                            "attr_value": "黑色"
+                        }
+                    ],
+                    "real_price": 100,
+                    "out_product_id": "OUT_PRODUCT_ID",
+                    "out_sku_id": "OUT_SKU_ID",
+                    "is_discounted": false,
+                    "estimate_price": 100,
+                    "is_change_price": false,
+                    "change_price": 0,
+                    "out_warehouse_id": "OUT_WAREHOUSE_ID",
+                    "sku_deliver_info": {
+                        "stock_type": 1,
+                        "predict_delivery_time": 1780000000,
+                        "full_payment_presale_delivery_type": 0
+                    },
+                    "extra_service": {},
+                    "use_deduction": false,
+                    "deduction_price": 0,
+                    "voucher_list": [
+                        {}
+                    ],
+                    "order_product_coupon_info_list": [
+                        {}
+                    ],
+                    "voucher_product_type": 0,
+                    "delivery_deadline": 1780000000,
+                    "merchant_discounted_price": 0,
+                    "platform_discounted_price": 0,
+                    "finder_discounted_price": 0,
+                    "is_free_gift": 0,
+                    "vip_discounted_price": 0,
+                    "product_unique_id": "PRODUCT_UNIQUE_ID",
+                    "change_sku_info": {},
+                    "bulkbuy_discounted_price": 0,
+                    "national_subsidy_discounted_price": 0,
+                    "supply_order_product_info": {
+                        "supply_order_id": "3705115058471208000",
+                        "delivery_status": 10,
+                        "aftersale_status": 0,
+                        "cancel_time": 0,
+                        "cancel_scene": 0,
+                        "preshipment_change_sku_state": 0,
+                        "supply_price": 80
+                    },
+                    "logistics_service": {
+                        "quality_express": 1
+                    }
+                }
+            ],
+            "price_info": [
+                {
+                    "supply_total_price": 80
+                }
+            ],
+            "delivery_info": {
+                "address_info": {
+                    "user_name": "姓名",
+                    "postal_code": "510000",
+                    "province_name": "广东省",
+                    "city_name": "广州市",
+                    "county_name": "海珠区",
+                    "detail_info": "详细地址",
+                    "national_code": "440105",
+                    "tel_number": "13800000000",
+                    "house_number": "101",
+                    "virtual_order_tel_number": "13800000000",
+                    "tel_number_ext_info": {
+                        "real_tel_number": "138****0000",
+                        "virtual_tel_number": "13800000000",
+                        "get_virtual_tel_cnt": 0,
+                        "virtual_tel_expire_time": 1780000000,
+                        "has_delay_times": 0
+                    },
+                    "use_tel_number": 0,
+                    "hash_code": "HASH_CODE"
+                },
+                "delivery_product_info": [
+                    {
+                        "waybill_id": "WAYBILL_ID",
+                        "delivery_id": "SF",
+                        "product_infos": [
+                            {
+                                "product_id": 10000000000000,
+                                "sku_id": 20000000000000,
+                                "product_cnt": 1
+                            }
+                        ],
+                        "delivery_name": "顺丰速运",
+                        "delivery_time": 1780000000,
+                        "deliver_type": 1
+                    }
+                ],
+                "ship_done_time": 1780000000,
+                "deliver_method": 0,
+                "address_under_review": {},
+                "address_apply_time": 0,
+                "recharge_info": {},
+                "ewaybill_order_code": "EWAYBILL_ORDER_CODE",
+                "quality_inspect_type": 0,
+                "quality_inspect_info": {},
+                "dropship_flag": 0
+            },
+            "ext_info": {
+                "customer_notes": "用户备注",
+                "merchant_notes": "商家备注",
+                "confirm_receipt_time": 0,
+                "finder_id": "FINDER_ID",
+                "live_id": "LIVE_ID",
+                "order_scene": 1,
+                "vip_order_session_id": "SESSION_ID",
+                "commission_handling_progress": 0,
+                "present_notes": "礼物备注"
+            },
+            "greeting_card_info": {
+                "giver_name": "落款",
+                "receiver_name": "称谓",
+                "greeting_message": "贺卡内容"
+            },
+            "custom_info": {
+                "custom_img_url": "https://store.mp.video.tencent-cloud.com/custom.jpg",
+                "custom_word": "定制文字",
+                "custom_type": 1,
+                "custom_preview_img_url": "https://store.mp.video.tencent-cloud.com/preview.jpg"
+            },
+            "freight": 0,
+            "after_sale_orders": [
+                {
+                    "aftersale_order_id": "2000000000000000000",
+                    "status": 0
+                }
+            ]
+        },
+        "ewaybill_order_code": "EWAYBILL_ORDER_CODE"
+    }
+}

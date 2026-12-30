@@ -52,7 +52,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                                 public long ActivityEndTimestamp { get; set; }
 
                                 /// <summary>
-                                /// 获取或设置店铺信息。
+                                /// 获取或设置小店信息。
                                 /// </summary>
                                 [Newtonsoft.Json.JsonProperty("shop_info")]
                                 [System.Text.Json.Serialization.JsonPropertyName("shop_info")]
