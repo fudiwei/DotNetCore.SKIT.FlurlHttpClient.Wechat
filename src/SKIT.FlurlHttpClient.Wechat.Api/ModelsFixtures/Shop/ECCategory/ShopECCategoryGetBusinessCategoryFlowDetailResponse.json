@@ -1,0 +1,37 @@
+{
+    "info": {
+        "cat_id": 545716,
+        "status": 3,
+        "audit_id": 7001576218,
+        "qua_id": 1111610,
+        "create_time": 1743506333,
+        "update_time": 1743510301,
+        "audit_info": {
+            "certificate": [],
+            "brand_list": [],
+            "baobeihan": [],
+            "jingyingzhengming": [],
+            "ruzhuzhizhi": [],
+            "daihuokoubei": [],
+            "jingyingliushui": [],
+            "buchongcailiao": [],
+            "license_group_list": [
+                {
+                    "license_group_id": 10,
+                    "license": {
+                        "license_id": 12,
+                        "file_id_list": [ "https://example.com/example.png" ],
+                        "license_field_list": []
+                    }
+                }
+            ],
+            "commitment_letter_list": [],
+            "account_link": "",
+            "is_new_apply_cat": true
+        },
+        "audit_time": 1743510301,
+        "audit_reason": ""
+    },
+    "errcode": 0,
+    "errmsg": "ok"
+}

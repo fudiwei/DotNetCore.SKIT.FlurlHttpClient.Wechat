@@ -1,0 +1,44 @@
+{
+    "errcode": 0,
+    "errmsg": "ok",
+    "category_id": 1178,
+    "status": 2,
+    "uneffective_reason": "类目已更新，原类目【运动水壶】已下线",
+    "audit_info": {
+        "certificate": [ "https://example.com/example.png" ],
+        "brand_list": [
+            {
+                "brand_id": 2100000000
+            }
+        ],
+        "baobeihan": [],
+        "jingyingzhengming": [],
+        "jingyingpingtai": "淘宝",
+        "zhanghaomingcheng": "示例店铺",
+        "ruzhuzhizhi": [],
+        "daihuokoubei": [],
+        "jingyingliushui": [],
+        "buchongcailiao": [],
+        "license_group_list": [
+            {
+                "license_group_id": 1,
+                "license": {
+                    "license_id": 2,
+                    "file_id_list": [ "https://example.com/example.png" ],
+                    "license_field_list": [
+                        {
+                            "key": "audit_license_no",
+                            "value": "12345678901234"
+                        }
+                    ]
+                }
+            }
+        ],
+        "commitment_letter_list": [],
+        "account_link": "https://example.com",
+        "is_new_apply_cat": true
+    },
+    "effective_time": 1686887176,
+    "uneffective_time": 1744296240,
+    "qua_id": 0
+}

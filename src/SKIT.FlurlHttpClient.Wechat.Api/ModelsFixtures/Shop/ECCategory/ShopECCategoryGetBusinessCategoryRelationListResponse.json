@@ -1,0 +1,14 @@
+{
+    "list": [
+        {
+            "id": 1178,
+            "status": 2,
+            "uneffective_reason": "类目已更新，原类目【运动水壶】已下线",
+            "effective_time": 1686887176,
+            "uneffective_time": 1744296240,
+            "qua_id": 0
+        }
+    ],
+    "errcode": 0,
+    "errmsg": "ok"
+}
