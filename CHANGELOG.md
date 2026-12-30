@@ -48,7 +48,7 @@
     - **变更**：升级公共组件至 v4.0.1。
     - **修复**：修复发送请求时请求体丢失的问题。
 
-- v4.0.0 (2026-11-13)
+- v4.0.0 (2026-11-13, Deprecated)
     - **新增**：新增发表内容数据统计相关接口。
     - **新增**：新增获取商品卡片的 DOM 结构接口。
     - **新增**：新增 OCR 菜单识别接口。
@@ -401,10 +401,10 @@
 - v2.8.2 (2022-02-25)
     - **变更**：升级公共组件至 v2.3.3。（_via_ [GitHub #34](https://github.com/fudiwei/DotNetCore.SKIT.FlurlHttpClient.Wechat/issues/34)）
 
-- v2.8.1 (2022-02-24)
+- v2.8.1 (2022-02-24, Deprecated)
     - **变更**：升级公共组件至 v2.3.2。
 
-- v2.8.0 (2022-02-23)
+- v2.8.0 (2022-02-23, Deprecated)
     - **变更**：随官方标记永久图文素材相关接口或字段为废弃。
     - **变更**：升级公共组件至 v2.3.1。
     - **修复**：修复小程序交易投诉处理回调通知事件模型的定义错误。
@@ -453,27 +453,27 @@
 - v2.0.0 (2021-11-09)
     - **变更**：移除核心库依赖，引入公共组件。
 
-- v1.12.0 (2021-10-31)
+- v1.12.0 (2021-10-31, Deprecated)
     - **新增**：新增网络检测相关接口。
     - **新增**：新增 OpenAPI 管理相关接口。
 
-- v1.11.0 (2021-10-21)
+- v1.11.0 (2021-10-21, Deprecated)
     - **新增**：新增草稿箱相关接口。
     - **新增**：新增发布能力相关接口。
     - **新增**：随官方更新客服消息相关接口模型。
     - **新增**：随官方更新自定义菜单相关接口模型。
 
-- v1.10.1 (2021-10-19)
+- v1.10.1 (2021-10-19, Deprecated)
     - **修复**：修复 XmlSerializer 潜在的内存泄漏问题。（_via_ [GitHub #11](https://github.com/fudiwei/DotNetCore.SKIT.FlurlHttpClient.Wechat/issues/11)）
 
-- v1.10.0 (2021-10-18)
+- v1.10.0 (2021-10-18, Deprecated)
     - **新增**：新增第三方平台申请开通直播相关接口。
     - **新增**：新增小程序联盟定向计划推广相关接口。
     - **新增**：新增小程序联盟自定义用户参数管理相关接口。
     - **新增**：随官方更新小程序联盟推客端相关接口模型。
     - **修复**：修复 AES 解密结果结尾有冗余的空白字符问题。
 
-- v1.9.0 (2021-10-07)
+- v1.9.0 (2021-10-07, Deprecated)
     - **新增**：新增标准版交易组件售后相关接口。
     - **新增**：新增标准版交易组件验证二维码相关接口。
     - **新增**：新增自定义交易组件推广员相关接口。
@@ -481,7 +481,7 @@
     - **新增**：随官方更新用户信息相关接口模型。
     - **变更**：重命名生成 JS-SDK 客户端签名参数的扩展方法。
 
-- v1.8.0 (2021-09-21)
+- v1.8.0 (2021-09-21, Deprecated)
     - **新增**：新增交易组件修改订单价格相关接口。
     - **新增**：新增交易组件修改订单备注相关接口。
     - **新增**：新增交易组件资金管理相关接口。
@@ -493,61 +493,61 @@
     - **新增**：新增自定义交易组件优惠券相关接口。
     - **新增**：新增微信物流服务消息组件相关接口。
 
-- v1.7.0 (2021-09-03)
+- v1.7.0 (2021-09-03, Deprecated)
     - **新增**：新增小程序检查加密信息是否由微信生成的接口。
     - **新增**：新增小程序发送统一消息的接口。（_via_ [GitHub #6](https://github.com/fudiwei/DotNetCore.SKIT.FlurlHttpClient.Wechat/issues/6)）
     - **新增**：新增 AES 解密工具类。
 
-- v1.6.0 (2021-08-26)
+- v1.6.0 (2021-08-26, Deprecated)
     - **新增**：新增小程序发送订阅消息的接口。（_via_ [Gitee #I47D5T](https://gitee.com/fudiwei/DotNetCore.SKIT.FlurlHttpClient.Wechat/issues/I47D5T)）
     - **变更**：调整 `IXmlSerializable`、`IJsonSerializable` 接口定义。
 
-- v1.5.0 (2021-08-20)
+- v1.5.0 (2021-08-20, Deprecated)
     - **变更**：升级核心库。
     - **修复**：修复潜在的 XXE 漏洞风险。
 
-- v1.4.1 (2021-08-12)
+- v1.4.1 (2021-08-12, Deprecated)
     - **修复**：修复部分场景下生成微信回调通知事件签名错误的问题。（_via_ [GitHub #4](https://github.com/fudiwei/DotNetCore.SKIT.FlurlHttpClient.Wechat/issues/4)）
 
-- v1.4.0 (2021-08-07)
+- v1.4.0 (2021-08-07, Deprecated)
     - **新增**：新增第三方平台代云开发相关接口。
     - **新增**：随官方更新内容安全相关字段。
 
-- v1.3.5 (2021-08-04)
+- v1.3.5 (2021-08-04, Deprecated)
     - **修复**：修复获取图文素材接口模型的字段缺失问题。（_via_ [Gitee #I43QPI](https://gitee.com/fudiwei/DotNetCore.SKIT.FlurlHttpClient.Wechat/issues/I43QPI)）
 
-- v1.3.4 (2021-08-02)
+- v1.3.4 (2021-08-02, Deprecated)
     - **修复**：修复安全模式下反序列化微信回调通知事件的问题。
 
-- v1.3.3 (2021-08-02)
+- v1.3.3 (2021-08-02, Deprecated)
     - **新增**：新增验证微信回调通知事件签名的扩展方法。
 
-- v1.3.2 (2021-08-02)
+- v1.3.2 (2021-08-02, Deprecated)
     - **新增**：反序列化微信回调通知事件模型时支持 `WechatApiEvent` 基类，以便业务逻辑判断。
 
-- v1.3.1 (2021-07-31)
+- v1.3.1 (2021-07-31, Deprecated)
     - **修复**：修复自定义交易组件获取快递公司列表接口的模型定义错误。（_via_ [Gitee #I43AM2](https://gitee.com/fudiwei/DotNetCore.SKIT.FlurlHttpClient.Wechat/issues/I43AM2)）
 
-- v1.3.0 (2021-07-30)
+- v1.3.0 (2021-07-30, Deprecated)
     - **新增**：新增序列化回调通知事件实体类的扩展方法。
     - **新增**：反序列化微信回调通知事件模型时支持安全模式。
     - **修复**：修复部分微信回调通知事件模型反序列化的问题。
 
-- v1.2.1 (2021-07-29)
+- v1.2.1 (2021-07-29, Deprecated)
     - **修复**：修复生成小程序码接口的模型定义错误。（_via_ [Gitee #I42XC0](https://gitee.com/fudiwei/DotNetCore.SKIT.FlurlHttpClient.Wechat/issues/I42XC0)）
 
-- v1.2.0 (2021-07-26)
+- v1.2.0 (2021-07-26, Deprecated)
     - **新增**：新增 `WechatApiClient.Credentials` 属性。
     - **变更**：移除 `WechatApiClient.FlurlJsonSerializer` 属性。
 
-- v1.1.0 (2021-07-21)
+- v1.1.0 (2021-07-21, Deprecated)
     - **新增**：新增小程序获取用户加密 Key 相关接口。
     - **新增**：新增小程序生成 ShortLink 相关接口。
 
-- v1.0.1 (2021-07-10)
+- v1.0.1 (2021-07-10, Deprecated)
     - **新增**：新增 `WechatApiClient.CreateRequest()` 方法。
 
-- v1.0.0 (2021-06-17)
+- v1.0.0 (2021-06-17, Deprecated)
     - 首次发布。
 
 </details>
@@ -567,7 +567,7 @@
     - **变更**：升级公共组件至 v4.0.1。
     - **修复**：修复发送请求时请求体丢失的问题。
 
-- v4.0.0 (2026-11-13)
+- v4.0.0 (2026-11-13, Deprecated)
     - **变更**：升级公共组件至 v4.0.0。完整变更说明请参阅迁移指南。
     - **变更**：升级依赖 `BouncyCastle.Cryptography` 至 v2.7.0。
 
@@ -591,7 +591,7 @@
 - v3.1.1 (2024-07-25)
     - **修复**：修复 .NET 4.6.X 目标框架下运行错误的问题。
 
-- v3.1.0 (2024-07-13)
+- v3.1.0 (2024-07-13, Deprecated)
     - **变更**：升级公共组件至 v3.1.0。
 
 - v3.0.0 (2024-02-27)
@@ -617,7 +617,7 @@
 - v2.2.1 (2022-12-06)
     - **变更**：升级公共组件至 v2.6.0。
 
-- v2.2.0 (2022-11-08)
+- v2.2.0 (2022-11-08, Deprecated)
     - **新增**：支持新版仿真测试系统沙箱。
     - **变更**：重命名查询退款接口响应模型中的部分字段。（_via_ [GitHub #66](https://github.com/fudiwei/DotNetCore.SKIT.FlurlHttpClient.Wechat/issues/66)）
 
@@ -669,7 +669,7 @@
     - **变更**：升级公共组件至 v4.0.1。
     - **修复**：修复发送请求时请求体丢失的问题。
 
-- v4.0.0 (2026-11-13)
+- v4.0.0 (2026-11-13, Deprecated)
     - **新增**：随官方更新智慧商圈会员积分同步、商家转账用户授权后转账等接口模型。
     - **变更**：升级公共组件至 v4.0.0。完整变更说明请参阅迁移指南。
     - **变更**：升级依赖 `BouncyCastle.Cryptography` 至 v2.7.0。
@@ -795,7 +795,7 @@
 - v3.3.1 (2024-05-07)
     - **修复**：修复命名空间冲突问题。影响版本：v3.3.0。
 
-- v3.3.0 (2024-05-07)
+- v3.3.0 (2024-05-07, Deprecated)
     - **新增**：新增付款码支付相关接口。
     - **新增**：新增直连商户委托代扣、保险行业委托代扣等相关接口。
     - **新增**：新增商家转账到零钱相关回调通知事件模型。（_via_ [GitHub #134](https://github.com/fudiwei/DotNetCore.SKIT.FlurlHttpClient.Wechat/issues/134)）
@@ -921,11 +921,11 @@
 - v2.5.2 (2022-02-25)
     - **变更**：升级公共组件至 v2.3.3。（_via_ [GitHub #34](https://github.com/fudiwei/DotNetCore.SKIT.FlurlHttpClient.Wechat/issues/34)）
 
-- v2.5.1 (2022-02-24)
+- v2.5.1 (2022-02-24, Deprecated)
     - **新增**：调整 RSA 工具类使之支持多种填充方式。
     - **变更**：升级公共组件至 v2.3.2。
 
-- v2.5.0 (2022-02-23)
+- v2.5.0 (2022-02-23, Deprecated)
     - **新增**：随官方更新根据过滤条件查询用户券相关接口模型。
     - **新增**：随官方更新查询支付分订单相关接口模型。
     - **新增**：随官方更新联行号查询相关接口模型。
@@ -984,40 +984,40 @@
     - **新增**：随官方更新商家券相关接口模型。
     - **变更**：移除核心库依赖，引入公共组件。
 
-- v1.8.2 (2021-09-24)
+- v1.8.2 (2021-09-24, Deprecated)
     - **新增**：新增商户申请获取微信支付分对账单相关接口。
     - **修复**：修复部分请求模型中可空字段的初值问题。（_via_ [Gitee #I4BF0K](https://gitee.com/fudiwei/DotNetCore.SKIT.FlurlHttpClient.Wechat/issues/I4BF0K)）
 
-- v1.8.1 (2021-09-23)
+- v1.8.1 (2021-09-23, Deprecated)
     - **修复**：修复查询分账结果接口的调用时参数缺失问题。（_via_ [Gitee #I4BITZ](https://gitee.com/fudiwei/DotNetCore.SKIT.FlurlHttpClient.Wechat/issues/I4BITZ)）
 
-- v1.8.0 (2021-08-30)
+- v1.8.0 (2021-08-30, Deprecated)
     - **新增**：新增消费者投诉下载图片相关接口。
     - **新增**：随官方更新消费者投诉接口相关字段。
 
-- v1.7.0 (2021-08-20)
+- v1.7.0 (2021-08-20, Deprecated)
     - **变更**：升级核心库。
 
-- v1.6.0 (2021-08-17)
+- v1.6.0 (2021-08-17, Deprecated)
     - **新增**：新增银行定向促活相关接口。
 
-- v1.5.4 (2021-08-16)
+- v1.5.4 (2021-08-16, Deprecated)
     - **修复**：修复特约商户进件提交申请单接口请求模型定义错误的问题。（_via_ [Gitee #I45RRM](https://gitee.com/fudiwei/DotNetCore.SKIT.FlurlHttpClient.Wechat/issues/I45RRM)）
 
-- v1.5.2 (2021-08-16)
+- v1.5.2 (2021-08-16, Deprecated)
     - **修复**：修复特约商户进件提交申请单接口因 URL 结尾反斜杠问题而无法正常请求的问题。（_via_ [Gitee #I45QFY](https://gitee.com/fudiwei/DotNetCore.SKIT.FlurlHttpClient.Wechat/issues/I45QFY)）
 
-- v1.5.1 (2021-08-16)
+- v1.5.1 (2021-08-16, Deprecated)
     - **修复**：修复部分接口模型因继承问题在使用 System.Text.Json 时序列化有误的问题。（_via_ [Gitee #I45C27](https://gitee.com/fudiwei/DotNetCore.SKIT.FlurlHttpClient.Wechat/issues/I45C27)）
 
-- v1.5.0 (2021-08-13)
+- v1.5.0 (2021-08-13, Deprecated)
     - **新增**：新增微信支付分停车服务相关接口。
     - **新增**：随官方更新电商分账、连锁品牌分账接口相关字段。
 
-- v1.4.2 (2021-08-09)
+- v1.4.2 (2021-08-09, Deprecated)
     - **变更**：验证响应或回调通知签名时不再抛出异常。
 
-- v1.4.0 (2021-07-26)
+- v1.4.0 (2021-07-26, Deprecated)
     - **新增**：新增获取分账账单相关接口。
     - **新增**：随官方更新分账、服务商分账接口相关字段。
     - **新增**：新增 `WechatTenpayV3Client.Credentials` 属性。
@@ -1025,27 +1025,27 @@
     - **变更**：移除 `ICertificateStorer` 接口类，新增 `CertificateManager` 抽象类。
     - **修复**：修复部分场景下生成请求签名的错误。（_via_ [GitHub #2](https://github.com/fudiwei/DotNetCore.SKIT.FlurlHttpClient.Wechat/issues/2)）
 
-- v1.3.1 (2021-07-20)
+- v1.3.1 (2021-07-20, Deprecated)
     - **修复**：修复验签错误的问题。
 
-- v1.3.0 (2021-07-19)
+- v1.3.0 (2021-07-19, Deprecated)
     - **新增**：新增批量转账到零钱相关接口。
     - **新增**：新增服务商批量转账到零钱相关接口。
     - **新增**：新增 `ICertificateStorer` 接口，并基于此重新实现验签的扩展方法。（_via_ [GitHub #1](https://github.com/fudiwei/DotNetCore.SKIT.FlurlHttpClient.Wechat/issues/1)）
 
-- v1.2.1 (2021-07-10)
+- v1.2.1 (2021-07-10, Deprecated)
     - **新增**：新增 `WechatTenpayV3Client.CreateRequest()` 方法。
 
-- v1.2.0 (2021-07-08)
+- v1.2.0 (2021-07-08, Deprecated)
     - **变更**：调整包含需加解密字段的接口模型，去除 _EncryptedData_ 的字段名结尾。
 
-- v1.1.0 (2021-07-06)
+- v1.1.0 (2021-07-06, Deprecated)
     - **新增**：新增分账相关接口。
 
-- v1.0.1 (2021-07-05)
+- v1.0.1 (2021-07-05, Deprecated)
     - **修复**：修复调起支付所需参数签名生成错误。（_via_ [Gitee #I3YY2C](https://gitee.com/fudiwei/DotNetCore.SKIT.FlurlHttpClient.Wechat/issues/I3YY2C)）
 
-- v1.0.0 (2021-06-17)
+- v1.0.0 (2021-06-17, Deprecated)
     - 首次发布。
 
 </details>
@@ -1067,7 +1067,7 @@
     - **变更**：升级公共组件至 v4.0.1。
     - **修复**：修复发送请求时请求体丢失的问题。
 
-- v4.0.0 (2026-11-13)
+- v4.0.0 (2026-11-13, Deprecated)
     - **新增**：新增智能机器人频道接收与发送相关接口。
     - **变更**：升级公共组件至 v4.0.0。完整变更说明请参阅迁移指南。
     - **变更**：升级依赖 `BouncyCastle.Cryptography` 至 v2.7.0。
@@ -1346,10 +1346,10 @@
 - v2.6.2 (2022-02-25)
     - **变更**：升级公共组件至 v2.3.3。（_via_ [GitHub #34](https://github.com/fudiwei/DotNetCore.SKIT.FlurlHttpClient.Wechat/issues/34)）
 
-- v2.6.1 (2022-02-24)
+- v2.6.1 (2022-02-24, Deprecated)
     - **变更**：升级公共组件至 v2.3.2。（_via_ [GitHub #34](https://github.com/fudiwei/DotNetCore.SKIT.FlurlHttpClient.Wechat/issues/34)）
 
-- v2.6.0 (2022-02-23)
+- v2.6.0 (2022-02-23, Deprecated)
     - **变更**：升级公共组件至 v2.3.1。
     - **修复**：修复自建应用审批回调通知事件模型的定义错误。
 
@@ -1390,25 +1390,25 @@
 - v2.0.0 (2021-11-09)
     - **变更**：移除核心库依赖，引入公共组件。
 
-- v1.4.0 (2021-09-30)
+- v1.4.0 (2021-09-30, Deprecated)
     - **新增**：新增微信客服相关接口。
     - **新增**：随官方更新发送应用消息相关接口模型。
     - **新增**：新增获取设备打卡数据相关接口。
     - **新增**：新增管理员变更相关的回调通知事件模型。
 
-- v1.3.4 (2021-09-13)
+- v1.3.4 (2021-09-13, Deprecated)
     - **修复**：修复应用消息相关接口的调用时参数缺失问题。（_via_ [GitHub #10](https://github.com/fudiwei/DotNetCore.SKIT.FlurlHttpClient.Wechat/issues/10)）
 
-- v1.3.3 (2021-09-08)
+- v1.3.3 (2021-09-08, Deprecated)
     - **修复**：修复批量获取客户详情时的请求模型定义错误。（_via_ [GitHub #9](https://github.com/fudiwei/DotNetCore.SKIT.FlurlHttpClient.Wechat/pull/9)）
 
-- v1.3.2 (2021-09-06)
+- v1.3.2 (2021-09-06, Deprecated)
     - **修复**：修复创建或获取通讯录成员时的请求模型定义错误。（_via_ [GitHub #8](https://github.com/fudiwei/DotNetCore.SKIT.FlurlHttpClient.Wechat/issues/8)）
 
-- v1.3.1 (2021-08-30)
+- v1.3.1 (2021-08-30, Deprecated)
     - **修复**：修复获取服务商凭证接口请求模型定义错误。（_via_ [GitHub #5](https://github.com/fudiwei/DotNetCore.SKIT.FlurlHttpClient.Wechat/pull/5)）
 
-- v1.3.0 (2021-08-20)
+- v1.3.0 (2021-08-20, Deprecated)
     - **新增**：新增通讯录异步导出相关接口。
     - **新增**：新增获取选人 Ticket 对应的用户相关接口。
     - **新增**：新增客户联系规则组相关接口。
@@ -1421,30 +1421,30 @@
     - **变更**：升级核心库。
     - **修复**：修复潜在的 XXE 漏洞风险。
 
-- v1.2.3 (2021-08-12)
+- v1.2.3 (2021-08-12, Deprecated)
     - **修复**：修复部分场景下生成微信回调通知事件签名错误的问题。（_via_ [GitHub #4](https://github.com/fudiwei/DotNetCore.SKIT.FlurlHttpClient.Wechat/issues/4)）
 
-- v1.2.2 (2021-08-02)
+- v1.2.2 (2021-08-02, Deprecated)
     - **修复**：修复部分企业微信回调通知事件模型反序列化的问题。
 
-- v1.2.1 (2021-07-29)
+- v1.2.1 (2021-07-29, Deprecated)
     - **新增**：新增序列化回调通知事件实体类的扩展方法。
     - **新增**：反序列化企业微信回调通知事件模型时支持安全模式。
     - **修复**：修复部分企业微信回调通知事件模型反序列化的问题。
 
-- v1.2.0 (2021-07-26)
+- v1.2.0 (2021-07-26, Deprecated)
     - **新增**：新增 `WechatWorkClient.Credentials` 属性。
     - **变更**：移除 `WechatWorkClient.FlurlJsonSerializer` 属性。
 
-- v1.1.0 (2021-07-21)
+- v1.1.0 (2021-07-21, Deprecated)
     - **新增**：随官方更新客户联系接口相关字段。
     - **新增**：新增班级收款相关接口。
 
-- v1.0.1 (2021-07-10)
+- v1.0.1 (2021-07-10, Deprecated)
     - **新增**：新增 `WechatWorkClient.CreateRequest()` 方法。
     - **新增**：新增企业微信小程序相关接口。
 
-- v1.0.0 (2021-06-17)
+- v1.0.0 (2021-06-17, Deprecated)
     - 首次发布。
 
 </details>
@@ -1464,7 +1464,7 @@
     - **变更**：升级公共组件至 v4.0.1。
     - **修复**：修复发送请求时请求体丢失的问题。
 
-- v4.0.0 (2026-11-13)
+- v4.0.0 (2026-11-13, Deprecated)
     - **变更**：升级公共组件至 v4.0.0。完整变更说明请参阅迁移指南。
     - **变更**：移除部分已标记为废弃的接口及模型。
 
@@ -1500,7 +1500,7 @@
     - **变更**：升级公共组件至 v4.0.1。
     - **修复**：修复发送请求时请求体丢失的问题。
 
-- v4.0.0 (2026-11-13)
+- v4.0.0 (2026-11-13, Deprecated)
     - **变更**：升级公共组件至 v4.0.0。完整变更说明请参阅迁移指南。
     - **变更**：升级依赖 `BouncyCastle.Cryptography` 至 v2.7.0。
 
