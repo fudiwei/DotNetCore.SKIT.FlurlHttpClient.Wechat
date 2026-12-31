@@ -39,7 +39,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.Events
         public string? PlanId { get; set; }
 
         /// <summary>
-        /// 获取或设置计划名称。
+        /// 获取或设置支付分计划名称。
         /// </summary>
         [Newtonsoft.Json.JsonProperty("plan_name")]
         [System.Text.Json.Serialization.JsonPropertyName("plan_name")]

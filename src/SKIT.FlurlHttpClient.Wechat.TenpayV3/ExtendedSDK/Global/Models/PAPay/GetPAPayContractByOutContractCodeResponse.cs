@@ -20,14 +20,14 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.ExtendedSDK.Global.Models
         public string? AppId { get; set; }
 
         /// <summary>
-        /// 获取或设置模板 ID。
+        /// 获取或设置委托代扣模板 ID。
         /// </summary>
         [Newtonsoft.Json.JsonProperty("plan_id")]
         [System.Text.Json.Serialization.JsonPropertyName("plan_id")]
         public long PlanId { get; set; }
 
         /// <summary>
-        /// 获取或设置商户侧签约协议号。
+        /// 获取或设置商户签约协议号。
         /// </summary>
         [Newtonsoft.Json.JsonProperty("out_contract_code")]
         [System.Text.Json.Serialization.JsonPropertyName("out_contract_code")]

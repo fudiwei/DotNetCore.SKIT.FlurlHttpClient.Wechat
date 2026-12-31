@@ -6,7 +6,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.Models
     public class GetMobilePlusContractByOutContractCodeRequest : WechatTenpayRequest
     {
         /// <summary>
-        /// 获取或设置模板 ID。
+        /// 获取或设置委托代扣模板 ID。
         /// </summary>
         [Newtonsoft.Json.JsonIgnore]
         [System.Text.Json.Serialization.JsonIgnore]

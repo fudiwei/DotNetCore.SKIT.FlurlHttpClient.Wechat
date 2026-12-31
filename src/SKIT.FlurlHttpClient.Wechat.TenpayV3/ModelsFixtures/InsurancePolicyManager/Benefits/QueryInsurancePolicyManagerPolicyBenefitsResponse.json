@@ -1,0 +1,11 @@
+{
+    "out_insurance_no": "Poisihsiaxishishi4hihsid1ii411id",
+    "data": [
+        {
+            "policy_benefit": "POLICY_BENEFIT_PAPER_POLICY",
+            "action": "POLICY_BENEFIT_ACTION_ENABLE"
+        }
+    ],
+    "offset": 1,
+    "limit": 1
+}

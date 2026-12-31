@@ -38,7 +38,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.Models
         public string? SubAppId { get; set; }
 
         /// <summary>
-        /// 获取或设置待签约支付分计划 ID。
+        /// 获取或设置签约计划 ID。
         /// </summary>
         [Newtonsoft.Json.JsonProperty("sign_plan_id")]
         [System.Text.Json.Serialization.JsonPropertyName("sign_plan_id")]

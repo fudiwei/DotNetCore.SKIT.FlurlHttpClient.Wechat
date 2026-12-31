@@ -6,7 +6,7 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.Models
     public class GetPAPayInsurancePayPolicyPeriodByPolicyPeriodIdRequest : WechatTenpayRequest
     {
         /// <summary>
-        /// 获取或设置委托代扣签约协议 ID。
+        /// 获取或设置委托代扣协议 ID。
         /// </summary>
         [Newtonsoft.Json.JsonIgnore]
         [System.Text.Json.Serialization.JsonIgnore]

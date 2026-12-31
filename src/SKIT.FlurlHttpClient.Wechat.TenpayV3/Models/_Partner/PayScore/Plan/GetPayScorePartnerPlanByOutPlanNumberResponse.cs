@@ -61,18 +61,18 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.Models
         public string? PlanId { get; set; }
 
         /// <summary>
+        /// 获取或设置支付分计划名称。
+        /// </summary>
+        [Newtonsoft.Json.JsonProperty("plan_name")]
+        [System.Text.Json.Serialization.JsonPropertyName("plan_name")]
+        public string? PlanName { get; set; }
+
+        /// <summary>
         /// 获取或设置服务 ID。
         /// </summary>
         [Newtonsoft.Json.JsonProperty("service_id")]
         [System.Text.Json.Serialization.JsonPropertyName("service_id")]
         public string? ServiceId { get; set; }
-
-        /// <summary>
-        /// 获取或设置计划名称。
-        /// </summary>
-        [Newtonsoft.Json.JsonProperty("plan_name")]
-        [System.Text.Json.Serialization.JsonPropertyName("plan_name")]
-        public string? PlanName { get; set; }
 
         /// <summary>
         /// 获取或设置计划有效期（单位：天）。

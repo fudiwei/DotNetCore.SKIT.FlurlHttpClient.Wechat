@@ -1,0 +1,37 @@
+{
+    "out_insurance_no": "7Kx9Qm2Wp5Rt8Yv4Bn6Ld3Hj1Fc0Zs",
+    "insured_name_list": [
+        "示例被保险人"
+    ],
+    "insurance_company_code": "10001",
+    "effective_time": "2025-09-21T17:11:12+08:00",
+    "expired_time": "2026-09-21T17:11:12+08:00",
+    "coverage_detail": "保单保障责任及保额示例。",
+    "support_renewal": true,
+    "start_renewal_time": "2025-09-21T17:11:12+08:00",
+    "end_renewal_time": "2025-10-21T17:11:12+08:00",
+    "policy_type": "POLICY_TYPE_OTHER",
+    "car_number": "粤B·AB123",
+    "pet_name": "小狗",
+    "address": "上海市浦东新区示例地址",
+    "policy_state": "POLICY_STATE_ISSUING",
+    "policy_code": "Coisihsiaxishishi4hihsid1ii411co",
+    "plan_id": "12535",
+    "out_contract_code": "G7mQa2RfT9vXe4Bc1Ht5YpLwN3sJd6Zr8Ue2Sa",
+    "policy_periods": [
+        1
+    ],
+    "appid": "wx7f3f0032b6e6f0cc",
+    "openid": "oYobu0MVnQfWpSMOYJz2AHPG_gQw",
+    "free_insurance": false,
+    "combined_payment": false,
+    "payment_method": "PAYMENT_METHOD_PERIOD",
+    "period_premium_mode": "PERIOD_PREMIUM_MODE_EQUAL",
+    "payment_period": "PAYMENT_PERIOD_MONTH",
+    "first_period_amount": 8000,
+    "subsequent_period_amount": 5000,
+    "coverage_term_type": "COVERAGE_TERM_TYPE_FIXED_DATE",
+    "payee_mchid": "1900000109",
+    "payee_appid": "wx7f3f0032b6e6f0cc",
+    "payee_openid": "oYobu0MVnQfWpSMOYJz2AHPG_gQw"
+}

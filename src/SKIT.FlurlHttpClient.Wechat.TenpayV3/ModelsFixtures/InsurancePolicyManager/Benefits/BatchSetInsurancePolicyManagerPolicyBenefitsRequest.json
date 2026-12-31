@@ -1,0 +1,8 @@
+{
+    "policy_benefit_list": [
+        {
+            "policy_benefit": "POLICY_BENEFIT_PAPER_POLICY",
+            "action": "POLICY_BENEFIT_ACTION_ENABLE"
+        }
+    ]
+}

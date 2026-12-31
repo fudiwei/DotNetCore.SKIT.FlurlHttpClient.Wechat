@@ -1,0 +1,10 @@
+{
+    "out_insurance_no": "Auisihsiahishishi4hihsid123418id",
+    "appid": "wx7f3f0032b6e6f0cc",
+    "out_trade_no": "1217752501201407033233368018",
+    "insurance_name": "微医保·百万医疗险",
+    "auth_state": "AUTH_STATE_GRANTED",
+    "user_auth_time": "2025-09-21T17:11:12+08:00",
+    "feedback_reason": "FEEDBACK_REASON_NOT_COMPLETED_INSURED",
+    "payment_channel": "PAYMENT_CHANNEL_WECHAT_PAY"
+}

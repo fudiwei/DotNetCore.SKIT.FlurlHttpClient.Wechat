@@ -1954,6 +1954,236 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
             });
         }
 
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /inspolicymgr/deduct/policies）")]
+        public async Task TestEncryptRequestSensitiveProperty_CreateInsurancePolicyManagerDeductPolicyRequest()
+        {
+            static Models.CreateInsurancePolicyManagerDeductPolicyRequest GenerateMockRequestModel()
+            {
+                return new Models.CreateInsurancePolicyManagerDeductPolicyRequest()
+                {
+                    InsuredNameList = new List<string>() { MOCK_PLAIN_STR }
+                };
+            }
+
+            static void AssertMocks(Models.CreateInsurancePolicyManagerDeductPolicyRequest request, Func<string, string> decryptor)
+            {
+                Assert.NotEqual(MOCK_PLAIN_STR, request.InsuredNameList![0]);
+                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.InsuredNameList![0]));
+                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
+            }
+
+            Assert.Multiple(async () =>
+            {
+                Func<string, string> decryptor = cipher => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
+
+                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
+                {
+                    var request = GenerateMockRequestModel();
+                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
+                    AssertMocks(request, decryptor);
+                }
+
+                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
+                {
+                    var request = GenerateMockRequestModel();
+                    await client.ExecuteCreateInsurancePolicyManagerDeductPolicyAsync(request, CompactTestContext.Current.CancellationToken);
+                    AssertMocks(request, decryptor);
+                }
+            });
+
+            Assert.Multiple(async () =>
+            {
+                Func<string, string> decryptor = cipher => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
+
+                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
+                {
+                    var request = GenerateMockRequestModel();
+                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
+                    AssertMocks(request, decryptor);
+                }
+
+                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
+                {
+                    var request = GenerateMockRequestModel();
+                    await client.ExecuteCreateInsurancePolicyManagerDeductPolicyAsync(request, CompactTestContext.Current.CancellationToken);
+                    AssertMocks(request, decryptor);
+                }
+            });
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[PATCH] /inspolicymgr/deduct/policies/{out_insurance_no}）")]
+        public async Task TestEncryptRequestSensitiveProperty_UpdateInsurancePolicyManagerDeductPolicyRequest()
+        {
+            static Models.UpdateInsurancePolicyManagerDeductPolicyRequest GenerateMockRequestModel()
+            {
+                return new Models.UpdateInsurancePolicyManagerDeductPolicyRequest()
+                {
+                    OutInsuranceNumber = "TEST",
+                    InsuredNameList = new List<string>() { MOCK_PLAIN_STR }
+                };
+            }
+
+            static void AssertMocks(Models.UpdateInsurancePolicyManagerDeductPolicyRequest request, Func<string, string> decryptor)
+            {
+                Assert.NotEqual(MOCK_PLAIN_STR, request.InsuredNameList![0]);
+                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.InsuredNameList![0]));
+                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
+            }
+
+            Assert.Multiple(async () =>
+            {
+                Func<string, string> decryptor = cipher => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
+
+                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
+                {
+                    var request = GenerateMockRequestModel();
+                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
+                    AssertMocks(request, decryptor);
+                }
+
+                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
+                {
+                    var request = GenerateMockRequestModel();
+                    await client.ExecuteUpdateInsurancePolicyManagerDeductPolicyAsync(request, CompactTestContext.Current.CancellationToken);
+                    AssertMocks(request, decryptor);
+                }
+            });
+
+            Assert.Multiple(async () =>
+            {
+                Func<string, string> decryptor = cipher => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
+
+                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
+                {
+                    var request = GenerateMockRequestModel();
+                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
+                    AssertMocks(request, decryptor);
+                }
+
+                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
+                {
+                    var request = GenerateMockRequestModel();
+                    await client.ExecuteUpdateInsurancePolicyManagerDeductPolicyAsync(request, CompactTestContext.Current.CancellationToken);
+                    AssertMocks(request, decryptor);
+                }
+            });
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /inspolicymgr/user-pay/policies）")]
+        public async Task TestEncryptRequestSensitiveProperty_CreateInsurancePolicyManagerUserPayPolicyRequest()
+        {
+            static Models.CreateInsurancePolicyManagerUserPayPolicyRequest GenerateMockRequestModel()
+            {
+                return new Models.CreateInsurancePolicyManagerUserPayPolicyRequest()
+                {
+                    InsuredNameList = new List<string>() { MOCK_PLAIN_STR }
+                };
+            }
+
+            static void AssertMocks(Models.CreateInsurancePolicyManagerUserPayPolicyRequest request, Func<string, string> decryptor)
+            {
+                Assert.NotEqual(MOCK_PLAIN_STR, request.InsuredNameList![0]);
+                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.InsuredNameList![0]));
+                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
+            }
+
+            Assert.Multiple(async () =>
+            {
+                Func<string, string> decryptor = cipher => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
+
+                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
+                {
+                    var request = GenerateMockRequestModel();
+                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
+                    AssertMocks(request, decryptor);
+                }
+
+                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
+                {
+                    var request = GenerateMockRequestModel();
+                    await client.ExecuteCreateInsurancePolicyManagerUserPayPolicyAsync(request, CompactTestContext.Current.CancellationToken);
+                    AssertMocks(request, decryptor);
+                }
+            });
+
+            Assert.Multiple(async () =>
+            {
+                Func<string, string> decryptor = cipher => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
+
+                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
+                {
+                    var request = GenerateMockRequestModel();
+                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
+                    AssertMocks(request, decryptor);
+                }
+
+                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
+                {
+                    var request = GenerateMockRequestModel();
+                    await client.ExecuteCreateInsurancePolicyManagerUserPayPolicyAsync(request, CompactTestContext.Current.CancellationToken);
+                    AssertMocks(request, decryptor);
+                }
+            });
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[PATCH] /inspolicymgr/user-pay/policies/{out_insurance_no}）")]
+        public async Task TestEncryptRequestSensitiveProperty_UpdateInsurancePolicyManagerUserPayPolicyRequest()
+        {
+            static Models.UpdateInsurancePolicyManagerUserPayPolicyRequest GenerateMockRequestModel()
+            {
+                return new Models.UpdateInsurancePolicyManagerUserPayPolicyRequest()
+                {
+                    OutInsuranceNumber = "TEST",
+                    InsuredNameList = new List<string>() { MOCK_PLAIN_STR }
+                };
+            }
+
+            static void AssertMocks(Models.UpdateInsurancePolicyManagerUserPayPolicyRequest request, Func<string, string> decryptor)
+            {
+                Assert.NotEqual(MOCK_PLAIN_STR, request.InsuredNameList![0]);
+                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.InsuredNameList![0]));
+                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
+            }
+
+            Assert.Multiple(async () =>
+            {
+                Func<string, string> decryptor = cipher => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
+
+                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
+                {
+                    var request = GenerateMockRequestModel();
+                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
+                    AssertMocks(request, decryptor);
+                }
+
+                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
+                {
+                    var request = GenerateMockRequestModel();
+                    await client.ExecuteUpdateInsurancePolicyManagerUserPayPolicyAsync(request, CompactTestContext.Current.CancellationToken);
+                    AssertMocks(request, decryptor);
+                }
+            });
+
+            Assert.Multiple(async () =>
+            {
+                Func<string, string> decryptor = cipher => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
+
+                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
+                {
+                    var request = GenerateMockRequestModel();
+                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
+                    AssertMocks(request, decryptor);
+                }
+
+                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
+                {
+                    var request = GenerateMockRequestModel();
+                    await client.ExecuteUpdateInsurancePolicyManagerUserPayPolicyAsync(request, CompactTestContext.Current.CancellationToken);
+                    AssertMocks(request, decryptor);
+                }
+            });
+        }
+
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /marketing/membercard-open/cards/{card_id}/phone-membercard/import）")]
         public async Task TestEncryptRequestSensitiveProperty_ImportMarketingMemberCardOpenCardPhoneRequest()
         {

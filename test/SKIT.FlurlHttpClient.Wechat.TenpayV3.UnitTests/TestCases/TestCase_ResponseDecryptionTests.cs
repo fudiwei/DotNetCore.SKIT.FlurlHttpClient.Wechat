@@ -684,6 +684,336 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
             });
         }
 
+        [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[POST] /inspolicymgr/deduct/policies）")]
+        public async Task TestDecryptResponseSensitiveProperty_CreateInsurancePolicyManagerDeductPolicyResponse()
+        {
+            static Models.CreateInsurancePolicyManagerDeductPolicyResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            {
+                return SetMockResponseRawStatusAsOk(new Models.CreateInsurancePolicyManagerDeductPolicyResponse()
+                {
+                    InsuredNameList = new List<string>() { encryptor.Invoke(MOCK_PLAIN_STR) }
+                });
+            }
+
+            static void AssertMocks(Models.CreateInsurancePolicyManagerDeductPolicyResponse response)
+            {
+                Assert.Equal(MOCK_PLAIN_STR, response.InsuredNameList![0]);
+            }
+
+            Assert.Multiple(async () =>
+            {
+                Func<string, string> encryptor = plain => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
+
+                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
+                {
+                    var response = GenerateMockResponseModel(encryptor);
+                    client.DecryptResponseSensitiveProperty(response);
+                    AssertMocks(response);
+                }
+
+                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
+                {
+                    var request = new Models.CreateInsurancePolicyManagerDeductPolicyRequest();
+                    var response = await client.ExecuteCreateInsurancePolicyManagerDeductPolicyAsync(request, CompactTestContext.Current.CancellationToken);
+                    AssertMocks(response);
+                }
+            });
+
+            Assert.Multiple(async () =>
+            {
+                Func<string, string> encryptor = plain => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
+
+                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
+                {
+                    var response = GenerateMockResponseModel(encryptor);
+                    client.DecryptResponseSensitiveProperty(response);
+                    AssertMocks(response);
+                }
+
+                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
+                {
+                    var request = new Models.CreateInsurancePolicyManagerDeductPolicyRequest();
+                    var response = await client.ExecuteCreateInsurancePolicyManagerDeductPolicyAsync(request, CompactTestContext.Current.CancellationToken);
+                    AssertMocks(response);
+                }
+            });
+        }
+
+        [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /inspolicymgr/deduct/policies/{out_insurance_no}）")]
+        public async Task TestDecryptResponseSensitiveProperty_GetInsurancePolicyManagerDeductPolicyByOutInsuranceNumberResponse()
+        {
+            static Models.GetInsurancePolicyManagerDeductPolicyByOutInsuranceNumberResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            {
+                return SetMockResponseRawStatusAsOk(new Models.GetInsurancePolicyManagerDeductPolicyByOutInsuranceNumberResponse()
+                {
+                    InsuredNameList = new List<string>() { encryptor.Invoke(MOCK_PLAIN_STR) }
+                });
+            }
+
+            static void AssertMocks(Models.GetInsurancePolicyManagerDeductPolicyByOutInsuranceNumberResponse response)
+            {
+                Assert.Equal(MOCK_PLAIN_STR, response.InsuredNameList![0]);
+            }
+
+            Assert.Multiple(async () =>
+            {
+                Func<string, string> encryptor = plain => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
+
+                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
+                {
+                    var response = GenerateMockResponseModel(encryptor);
+                    client.DecryptResponseSensitiveProperty(response);
+                    AssertMocks(response);
+                }
+
+                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
+                {
+                    var request = new Models.GetInsurancePolicyManagerDeductPolicyByOutInsuranceNumberRequest() { OutInsuranceNumber = "TEST" };
+                    var response = await client.ExecuteGetInsurancePolicyManagerDeductPolicyByOutInsuranceNumberAsync(request, CompactTestContext.Current.CancellationToken);
+                    AssertMocks(response);
+                }
+            });
+
+            Assert.Multiple(async () =>
+            {
+                Func<string, string> encryptor = plain => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
+
+                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
+                {
+                    var response = GenerateMockResponseModel(encryptor);
+                    client.DecryptResponseSensitiveProperty(response);
+                    AssertMocks(response);
+                }
+
+                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
+                {
+                    var request = new Models.GetInsurancePolicyManagerDeductPolicyByOutInsuranceNumberRequest() { OutInsuranceNumber = "TEST" };
+                    var response = await client.ExecuteGetInsurancePolicyManagerDeductPolicyByOutInsuranceNumberAsync(request, CompactTestContext.Current.CancellationToken);
+                    AssertMocks(response);
+                }
+            });
+        }
+
+        [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[PATCH] /inspolicymgr/deduct/policies/{out_insurance_no}）")]
+        public async Task TestDecryptResponseSensitiveProperty_UpdateInsurancePolicyManagerDeductPolicyResponse()
+        {
+            static Models.UpdateInsurancePolicyManagerDeductPolicyResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            {
+                return SetMockResponseRawStatusAsOk(new Models.UpdateInsurancePolicyManagerDeductPolicyResponse()
+                {
+                    InsuredNameList = new List<string>() { encryptor.Invoke(MOCK_PLAIN_STR) }
+                });
+            }
+
+            static void AssertMocks(Models.UpdateInsurancePolicyManagerDeductPolicyResponse response)
+            {
+                Assert.Equal(MOCK_PLAIN_STR, response.InsuredNameList![0]);
+            }
+
+            Assert.Multiple(async () =>
+            {
+                Func<string, string> encryptor = plain => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
+
+                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
+                {
+                    var response = GenerateMockResponseModel(encryptor);
+                    client.DecryptResponseSensitiveProperty(response);
+                    AssertMocks(response);
+                }
+
+                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
+                {
+                    var request = new Models.UpdateInsurancePolicyManagerDeductPolicyRequest() { OutInsuranceNumber = "TEST" };
+                    var response = await client.ExecuteUpdateInsurancePolicyManagerDeductPolicyAsync(request, CompactTestContext.Current.CancellationToken);
+                    AssertMocks(response);
+                }
+            });
+
+            Assert.Multiple(async () =>
+            {
+                Func<string, string> encryptor = plain => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
+
+                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
+                {
+                    var response = GenerateMockResponseModel(encryptor);
+                    client.DecryptResponseSensitiveProperty(response);
+                    AssertMocks(response);
+                }
+
+                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
+                {
+                    var request = new Models.UpdateInsurancePolicyManagerDeductPolicyRequest() { OutInsuranceNumber = "TEST" };
+                    var response = await client.ExecuteUpdateInsurancePolicyManagerDeductPolicyAsync(request, CompactTestContext.Current.CancellationToken);
+                    AssertMocks(response);
+                }
+            });
+        }
+
+        [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[POST] /inspolicymgr/user-pay/policies）")]
+        public async Task TestDecryptResponseSensitiveProperty_CreateInsurancePolicyManagerUserPayPolicyResponse()
+        {
+            static Models.CreateInsurancePolicyManagerUserPayPolicyResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            {
+                return SetMockResponseRawStatusAsOk(new Models.CreateInsurancePolicyManagerUserPayPolicyResponse()
+                {
+                    InsuredNameList = new List<string>() { encryptor.Invoke(MOCK_PLAIN_STR) }
+                });
+            }
+
+            static void AssertMocks(Models.CreateInsurancePolicyManagerUserPayPolicyResponse response)
+            {
+                Assert.Equal(MOCK_PLAIN_STR, response.InsuredNameList![0]);
+            }
+
+            Assert.Multiple(async () =>
+            {
+                Func<string, string> encryptor = plain => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
+
+                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
+                {
+                    var response = GenerateMockResponseModel(encryptor);
+                    client.DecryptResponseSensitiveProperty(response);
+                    AssertMocks(response);
+                }
+
+                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
+                {
+                    var request = new Models.CreateInsurancePolicyManagerUserPayPolicyRequest();
+                    var response = await client.ExecuteCreateInsurancePolicyManagerUserPayPolicyAsync(request, CompactTestContext.Current.CancellationToken);
+                    AssertMocks(response);
+                }
+            });
+
+            Assert.Multiple(async () =>
+            {
+                Func<string, string> encryptor = plain => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
+
+                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
+                {
+                    var response = GenerateMockResponseModel(encryptor);
+                    client.DecryptResponseSensitiveProperty(response);
+                    AssertMocks(response);
+                }
+
+                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
+                {
+                    var request = new Models.CreateInsurancePolicyManagerUserPayPolicyRequest();
+                    var response = await client.ExecuteCreateInsurancePolicyManagerUserPayPolicyAsync(request, CompactTestContext.Current.CancellationToken);
+                    AssertMocks(response);
+                }
+            });
+        }
+
+        [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /inspolicymgr/user-pay/policies/{out_insurance_no}）")]
+        public async Task TestDecryptResponseSensitiveProperty_GetInsurancePolicyManagerUserPayPolicyByOutInsuranceNumberResponse()
+        {
+            static Models.GetInsurancePolicyManagerUserPayPolicyByOutInsuranceNumberResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            {
+                return SetMockResponseRawStatusAsOk(new Models.GetInsurancePolicyManagerUserPayPolicyByOutInsuranceNumberResponse()
+                {
+                    InsuredNameList = new List<string>() { encryptor.Invoke(MOCK_PLAIN_STR) }
+                });
+            }
+
+            static void AssertMocks(Models.GetInsurancePolicyManagerUserPayPolicyByOutInsuranceNumberResponse response)
+            {
+                Assert.Equal(MOCK_PLAIN_STR, response.InsuredNameList![0]);
+            }
+
+            Assert.Multiple(async () =>
+            {
+                Func<string, string> encryptor = plain => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
+
+                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
+                {
+                    var response = GenerateMockResponseModel(encryptor);
+                    client.DecryptResponseSensitiveProperty(response);
+                    AssertMocks(response);
+                }
+
+                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
+                {
+                    var request = new Models.GetInsurancePolicyManagerUserPayPolicyByOutInsuranceNumberRequest() { OutInsuranceNumber = "TEST" };
+                    var response = await client.ExecuteGetInsurancePolicyManagerUserPayPolicyByOutInsuranceNumberAsync(request, CompactTestContext.Current.CancellationToken);
+                    AssertMocks(response);
+                }
+            });
+
+            Assert.Multiple(async () =>
+            {
+                Func<string, string> encryptor = plain => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
+
+                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
+                {
+                    var response = GenerateMockResponseModel(encryptor);
+                    client.DecryptResponseSensitiveProperty(response);
+                    AssertMocks(response);
+                }
+
+                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
+                {
+                    var request = new Models.GetInsurancePolicyManagerUserPayPolicyByOutInsuranceNumberRequest() { OutInsuranceNumber = "TEST" };
+                    var response = await client.ExecuteGetInsurancePolicyManagerUserPayPolicyByOutInsuranceNumberAsync(request, CompactTestContext.Current.CancellationToken);
+                    AssertMocks(response);
+                }
+            });
+        }
+
+        [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[PATCH] /inspolicymgr/user-pay/policies/{out_insurance_no}）")]
+        public async Task TestDecryptResponseSensitiveProperty_UpdateInsurancePolicyManagerUserPayPolicyResponse()
+        {
+            static Models.UpdateInsurancePolicyManagerUserPayPolicyResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            {
+                return SetMockResponseRawStatusAsOk(new Models.UpdateInsurancePolicyManagerUserPayPolicyResponse()
+                {
+                    InsuredNameList = new List<string>() { encryptor.Invoke(MOCK_PLAIN_STR) }
+                });
+            }
+
+            static void AssertMocks(Models.UpdateInsurancePolicyManagerUserPayPolicyResponse response)
+            {
+                Assert.Equal(MOCK_PLAIN_STR, response.InsuredNameList![0]);
+            }
+
+            Assert.Multiple(async () =>
+            {
+                Func<string, string> encryptor = plain => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
+
+                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
+                {
+                    var response = GenerateMockResponseModel(encryptor);
+                    client.DecryptResponseSensitiveProperty(response);
+                    AssertMocks(response);
+                }
+
+                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
+                {
+                    var request = new Models.UpdateInsurancePolicyManagerUserPayPolicyRequest() { OutInsuranceNumber = "TEST" };
+                    var response = await client.ExecuteUpdateInsurancePolicyManagerUserPayPolicyAsync(request, CompactTestContext.Current.CancellationToken);
+                    AssertMocks(response);
+                }
+            });
+
+            Assert.Multiple(async () =>
+            {
+                Func<string, string> encryptor = plain => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
+
+                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
+                {
+                    var response = GenerateMockResponseModel(encryptor);
+                    client.DecryptResponseSensitiveProperty(response);
+                    AssertMocks(response);
+                }
+
+                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
+                {
+                    var request = new Models.UpdateInsurancePolicyManagerUserPayPolicyRequest() { OutInsuranceNumber = "TEST" };
+                    var response = await client.ExecuteUpdateInsurancePolicyManagerUserPayPolicyAsync(request, CompactTestContext.Current.CancellationToken);
+                    AssertMocks(response);
+                }
+            });
+        }
+
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /marketing/shopping-receipt/shoppingreceipts）")]
         public async Task TestDecryptResponseSensitiveProperty_UploadMarketingShoppingReceiptResponse()
         {
