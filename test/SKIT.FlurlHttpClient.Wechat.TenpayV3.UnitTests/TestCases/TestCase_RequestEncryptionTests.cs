@@ -15,200 +15,992 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
         private const string MOCK_CERT_SN = "f2122a10319b84c2adbf83330411d7b3";
         private const string MOCK_PLAIN_STR = "U0tJVC5GbHVybEh0dHBDbGllbnQuV2VjaGF0LlRlbnBheVYz";
 
+        private static readonly (string Name, Func<bool, WechatTenpayClient> ClientFactory, Func<string, string> Decryptor) TestEncrptionRSA =
+            ("RSA", CreateMockClientUseRSA, cipher => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!);
+        private static readonly (string Name, Func<bool, WechatTenpayClient> ClientFactory, Func<string, string> Decryptor) TestEncrptionSM2 =
+            ("SM2", CreateMockClientUseSM2, cipher => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!);
+
+        private static async Task TestRequestEncryptionAsync<TRequest>(
+            (string Name, Func<bool, WechatTenpayClient> ClientFactory, Func<string, string> Decryptor) encryption,
+            Func<WechatTenpayClient, TRequest, CancellationToken, Task> executorFn,
+            Func<TRequest> requestModelMockFn,
+            params Func<TRequest, string>[] requestProperyGetterFns)
+            where TRequest : WechatTenpayRequest
+        {
+            Assert.NotNull(requestModelMockFn);
+            Assert.NotEmpty(requestProperyGetterFns);
+
+            foreach (bool autoEncrypt in new[] { false, true })
+            {
+                using var client = encryption.ClientFactory(autoEncrypt);
+                var request = requestModelMockFn();
+                if (autoEncrypt)
+                    await executorFn(client, request, CompactTestContext.Current.CancellationToken);
+                else
+                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
+
+                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
+                foreach (var getterFn in requestProperyGetterFns)
+                {
+                    string? cipherStr = getterFn(request);
+                    Assert.NotEqual(MOCK_PLAIN_STR, cipherStr);
+                    Assert.Equal(MOCK_PLAIN_STR, encryption.Decryptor(cipherStr));
+                }
+            }
+        }
+
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /apply4sub/sub_merchants/{sub_mchid}/modify-settlement）")]
         public async Task TestEncryptRequestSensitiveProperty_ModifyApplyForSubMerchantSettlementRequest()
         {
-            static Models.ModifyApplyForSubMerchantSettlementRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.ModifyApplyForSubMerchantSettlementRequest()
-                {
-                    SubMerchantId = "TEST",
-                    AccountName = MOCK_PLAIN_STR,
-                    AccountNumber = MOCK_PLAIN_STR
-                };
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteModifyApplyForSubMerchantSettlementAsync,
+                    static () => new Models.ModifyApplyForSubMerchantSettlementRequest()
+                    {
+                        SubMerchantId = "TEST",
+                        AccountName = MOCK_PLAIN_STR,
+                        AccountNumber = MOCK_PLAIN_STR
+                    },
+                    static (request) => request.AccountName!,
+                    static (request) => request.AccountNumber!
+                );
             }
-
-            static void AssertMocks(Models.ModifyApplyForSubMerchantSettlementRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.AccountName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.AccountNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.AccountName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.AccountNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteModifyApplyForSubMerchantSettlementAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteModifyApplyForSubMerchantSettlementAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /apply4subject/applyment）")]
         public async Task TestEncryptRequestSensitiveProperty_CreateApplyForSubjectApplymentRequest()
         {
-            static Models.CreateApplyForSubjectApplymentRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.CreateApplyForSubjectApplymentRequest()
-                {
-                    Contact = new Models.CreateApplyForSubjectApplymentRequest.Types.Contact()
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteCreateApplyForSubjectApplymentAsync,
+                    static () => new Models.CreateApplyForSubjectApplymentRequest()
                     {
-                        ContactName = MOCK_PLAIN_STR,
-                        IdNumber = MOCK_PLAIN_STR,
-                        MobileNumber = MOCK_PLAIN_STR
-                    },
-                    Identification = new Models.CreateApplyForSubjectApplymentRequest.Types.Identification()
-                    {
-                        IdName = MOCK_PLAIN_STR,
-                        IdNumber = MOCK_PLAIN_STR,
-                        IdAddress = MOCK_PLAIN_STR
-                    },
-#pragma warning disable CS0618
-                    UBOList = new List<Models.CreateApplyForSubjectApplymentRequest.Types.UBO>()
-                    {
-                        new Models.CreateApplyForSubjectApplymentRequest.Types.UBO()
+                        Contact = new Models.CreateApplyForSubjectApplymentRequest.Types.Contact()
+                        {
+                            ContactName = MOCK_PLAIN_STR,
+                            IdNumber = MOCK_PLAIN_STR,
+                            MobileNumber = MOCK_PLAIN_STR
+                        },
+                        Identification = new Models.CreateApplyForSubjectApplymentRequest.Types.Identification()
                         {
                             IdName = MOCK_PLAIN_STR,
                             IdNumber = MOCK_PLAIN_STR,
                             IdAddress = MOCK_PLAIN_STR
+                        },
+#pragma warning disable CS0618
+                        UBOList = new List<Models.CreateApplyForSubjectApplymentRequest.Types.UBO>()
+                        {
+                            new Models.CreateApplyForSubjectApplymentRequest.Types.UBO()
+                            {
+                                IdName = MOCK_PLAIN_STR,
+                                IdNumber = MOCK_PLAIN_STR,
+                                IdAddress = MOCK_PLAIN_STR
+                            }
                         }
-                    }
 #pragma warning restore CS0618
-                };
-            }
-
-            static void AssertMocks(Models.CreateApplyForSubjectApplymentRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Contact!.ContactName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Contact!.IdNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Contact!.MobileNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Identification!.IdName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Identification!.IdNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Identification!.IdAddress!);
+                    },
+                    static (request) => request.Contact!.ContactName!,
+                    static (request) => request.Contact!.IdNumber!,
+                    static (request) => request.Contact!.MobileNumber!,
+                    static (request) => request.Identification!.IdName!,
+                    static (request) => request.Identification!.IdNumber!,
+                    static (request) => request.Identification!.IdAddress!,
 #pragma warning disable CS0618
-                Assert.NotEqual(MOCK_PLAIN_STR, request.UBOList![0].IdName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.UBOList![0].IdNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.UBOList![0].IdAddress!);
+                    static (request) => request.UBOList![0].IdName!,
+                    static (request) => request.UBOList![0].IdNumber!,
+                    static (request) => request.UBOList![0].IdAddress!
 #pragma warning restore CS0618
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Contact!.ContactName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Contact!.IdNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Contact!.MobileNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Identification!.IdName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Identification!.IdNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Identification!.IdAddress!));
-#pragma warning disable CS0618
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UBOList![0].IdName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UBOList![0].IdNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UBOList![0].IdAddress!));
-#pragma warning restore CS0618
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
+                );
             }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateApplyForSubjectApplymentAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateApplyForSubjectApplymentAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /applyment4sub/applyment）")]
         public async Task TestEncryptRequestSensitiveProperty_CreateApplyForSubMerchantApplymentRequest()
         {
-            static Models.CreateApplyForSubMerchantApplymentRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.CreateApplyForSubMerchantApplymentRequest()
-                {
-                    Contact = new Models.CreateApplyForSubMerchantApplymentRequest.Types.Contact()
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteCreateApplyForSubMerchantApplymentAsync,
+                    static () => new Models.CreateApplyForSubMerchantApplymentRequest()
                     {
-                        ContactName = MOCK_PLAIN_STR,
-                        IdNumber = MOCK_PLAIN_STR,
-                        MobileNumber = MOCK_PLAIN_STR,
-                        Email = MOCK_PLAIN_STR
-                    },
-                    Subject = new Models.CreateApplyForSubMerchantApplymentRequest.Types.Subject()
-                    {
-                        Identity = new Models.CreateApplyForSubMerchantApplymentRequest.Types.Subject.Types.Identity()
+                        Contact = new Models.CreateApplyForSubMerchantApplymentRequest.Types.Contact()
                         {
-                            IdCard = new Models.CreateApplyForSubMerchantApplymentRequest.Types.Subject.Types.Identity.Types.IdCard()
+                            ContactName = MOCK_PLAIN_STR,
+                            IdNumber = MOCK_PLAIN_STR,
+                            MobileNumber = MOCK_PLAIN_STR,
+                            Email = MOCK_PLAIN_STR
+                        },
+                        Subject = new Models.CreateApplyForSubMerchantApplymentRequest.Types.Subject()
+                        {
+                            Identity = new Models.CreateApplyForSubMerchantApplymentRequest.Types.Subject.Types.Identity()
                             {
-                                IdCardName = MOCK_PLAIN_STR,
-                                IdCardNumber = MOCK_PLAIN_STR,
-                                IdCardAddress = MOCK_PLAIN_STR
+                                IdCard = new Models.CreateApplyForSubMerchantApplymentRequest.Types.Subject.Types.Identity.Types.IdCard()
+                                {
+                                    IdCardName = MOCK_PLAIN_STR,
+                                    IdCardNumber = MOCK_PLAIN_STR,
+                                    IdCardAddress = MOCK_PLAIN_STR
+                                },
+                                IdDocument = new Models.CreateApplyForSubMerchantApplymentRequest.Types.Subject.Types.Identity.Types.IdDocument()
+                                {
+                                    IdDocumentName = MOCK_PLAIN_STR,
+                                    IdDocumentNumber = MOCK_PLAIN_STR,
+                                    IdDocumentAddress = MOCK_PLAIN_STR
+                                }
                             },
-                            IdDocument = new Models.CreateApplyForSubMerchantApplymentRequest.Types.Subject.Types.Identity.Types.IdDocument()
+                            UBOList = new List<Models.CreateApplyForSubMerchantApplymentRequest.Types.Subject.Types.UBO>()
                             {
-                                IdDocumentName = MOCK_PLAIN_STR,
-                                IdDocumentNumber = MOCK_PLAIN_STR,
-                                IdDocumentAddress = MOCK_PLAIN_STR
+                                new Models.CreateApplyForSubMerchantApplymentRequest.Types.Subject.Types.UBO()
+                                {
+                                    IdName = MOCK_PLAIN_STR,
+                                    IdNumber = MOCK_PLAIN_STR,
+                                    IdAddress = MOCK_PLAIN_STR
+                                }
                             }
                         },
-                        UBOList = new List<Models.CreateApplyForSubMerchantApplymentRequest.Types.Subject.Types.UBO>()
+                        BankAccount = new Models.CreateApplyForSubMerchantApplymentRequest.Types.BankAccount()
                         {
-                            new Models.CreateApplyForSubMerchantApplymentRequest.Types.Subject.Types.UBO()
+                            AccountName = MOCK_PLAIN_STR,
+                            AccountNumber = MOCK_PLAIN_STR
+                        }
+                    },
+                    static (request) => request.Contact!.ContactName!,
+                    static (request) => request.Contact!.IdNumber!,
+                    static (request) => request.Contact!.MobileNumber!,
+                    static (request) => request.Contact!.Email!,
+                    static (request) => request.Subject!.Identity!.IdCard!.IdCardName!,
+                    static (request) => request.Subject!.Identity!.IdCard!.IdCardNumber!,
+                    static (request) => request.Subject!.Identity!.IdCard!.IdCardAddress!,
+                    static (request) => request.Subject!.Identity!.IdDocument!.IdDocumentName!,
+                    static (request) => request.Subject!.Identity!.IdDocument!.IdDocumentNumber!,
+                    static (request) => request.Subject!.Identity!.IdDocument!.IdDocumentAddress!,
+                    static (request) => request.Subject!.UBOList![0].IdName!,
+                    static (request) => request.Subject!.UBOList![0].IdNumber!,
+                    static (request) => request.Subject!.UBOList![0].IdAddress!,
+                    static (request) => request.BankAccount!.AccountName!,
+                    static (request) => request.BankAccount!.AccountNumber!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /bank-transfer/batches）")]
+        public async Task TestEncryptRequestSensitiveProperty_CreateBankTransferBatchRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteBankExtensions.ExecuteCreateBankTransferBatchAsync,
+                    static () => new Models.CreateBankTransferBatchRequest()
+                    {
+                        TransferDetailList = new List<Models.CreateBankTransferBatchRequest.Types.TransferDetail>()
+                        {
+                            new Models.CreateBankTransferBatchRequest.Types.TransferDetail()
+                            {
+                                UserName = MOCK_PLAIN_STR,
+                                UserIdCardNumber = MOCK_PLAIN_STR
+                            }
+                        }
+                    },
+                    static (request) => request.TransferDetailList![0].UserName!,
+                    static (request) => request.TransferDetailList![0].UserIdCardNumber!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /brand/applyments）")]
+        public async Task TestEncryptRequestSensitiveProperty_CreateBrandApplymentRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteCreateBrandApplymentAsync,
+                    static () => new Models.CreateBrandApplymentRequest()
+                    {
+                        Administrator = new Models.CreateBrandApplymentRequest.Types.Administrator()
+                        {
+                            AdminName = MOCK_PLAIN_STR,
+                            IdCardNumber = MOCK_PLAIN_STR
+                        }
+                    },
+                    static (request) => request.Administrator!.AdminName!,
+                    static (request) => request.Administrator!.IdCardNumber!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[PATCH] /brand/partner/card-member/user-cards/{user_card_code}）")]
+        public async Task TestEncryptRequestSensitiveProperty_UpdateBrandPartnerCardMemberUserCardRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteUpdateBrandPartnerCardMemberUserCardAsync,
+                    static () => new Models.UpdateBrandPartnerCardMemberUserCardRequest()
+                    {
+                        UserCardCode = "TEST",
+                        MobileNumber = MOCK_PLAIN_STR,
+                        UserInfo = new Models.UpdateBrandPartnerCardMemberUserCardRequest.Types.UserInfo()
+                        {
+                            CommonFieldList = new List<Models.UpdateBrandPartnerCardMemberUserCardRequest.Types.UserInfo.Types.CommonField>()
+                            {
+                                new Models.UpdateBrandPartnerCardMemberUserCardRequest.Types.UserInfo.Types.CommonField()
+                                {
+                                    Value = MOCK_PLAIN_STR
+                                }
+                            },
+                            CustomFieldList = new List<Models.UpdateBrandPartnerCardMemberUserCardRequest.Types.UserInfo.Types.CustomField>()
+                            {
+                                new Models.UpdateBrandPartnerCardMemberUserCardRequest.Types.UserInfo.Types.CustomField()
+                                {
+                                    Values = new List<string>() { MOCK_PLAIN_STR }
+                                }
+                            }
+                        }
+                    },
+                    static (request) => request.MobileNumber!,
+                    static (request) => request.UserInfo!.CommonFieldList![0].Value!,
+                    static (request) => request.UserInfo!.CustomFieldList![0].Values![0]!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /brand/partner/card-member/user-cards/{user_card_code}/confirm）")]
+        public async Task TestEncryptRequestSensitiveProperty_ConfirmBrandPartnerCardMemberUserCardRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteConfirmBrandPartnerCardMemberUserCardAsync,
+                    static () => new Models.ConfirmBrandPartnerCardMemberUserCardRequest()
+                    {
+                        UserCardCode = "TEST",
+                        MobileNumber = MOCK_PLAIN_STR,
+                        UserInfo = new Models.ConfirmBrandPartnerCardMemberUserCardRequest.Types.UserInfo()
+                        {
+                            CommonFieldList = new List<Models.ConfirmBrandPartnerCardMemberUserCardRequest.Types.UserInfo.Types.CommonField>()
+                            {
+                                new Models.ConfirmBrandPartnerCardMemberUserCardRequest.Types.UserInfo.Types.CommonField()
+                                {
+                                    Value = MOCK_PLAIN_STR
+                                }
+                            },
+                            CustomFieldList = new List<Models.ConfirmBrandPartnerCardMemberUserCardRequest.Types.UserInfo.Types.CustomField>()
+                            {
+                                new Models.ConfirmBrandPartnerCardMemberUserCardRequest.Types.UserInfo.Types.CustomField()
+                                {
+                                    Values = new List<string>() { MOCK_PLAIN_STR }
+                                }
+                            }
+                        }
+                    },
+                    static (request) => request.MobileNumber!,
+                    static (request) => request.UserInfo!.CommonFieldList![0].Value!,
+                    static (request) => request.UserInfo!.CustomFieldList![0].Values![0]!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /brand/partner/card-member/user-cards/import-by-openid）")]
+        public async Task TestEncryptRequestSensitiveProperty_ImportBrandPartnerCardMemberUserCardByOpenIdRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteImportBrandPartnerCardMemberUserCardByOpenIdAsync,
+                    static () => new Models.ImportBrandPartnerCardMemberUserCardByOpenIdRequest()
+                    {
+                        MobileNumber = MOCK_PLAIN_STR,
+                        UserInfo = new Models.ImportBrandPartnerCardMemberUserCardByOpenIdRequest.Types.UserInfo()
+                        {
+                            CommonFieldList = new List<Models.ImportBrandPartnerCardMemberUserCardByOpenIdRequest.Types.UserInfo.Types.CommonField>()
+                            {
+                                new Models.ImportBrandPartnerCardMemberUserCardByOpenIdRequest.Types.UserInfo.Types.CommonField()
+                                {
+                                    Value = MOCK_PLAIN_STR
+                                }
+                            },
+                            CustomFieldList = new List<Models.ImportBrandPartnerCardMemberUserCardByOpenIdRequest.Types.UserInfo.Types.CustomField>()
+                            {
+                                new Models.ImportBrandPartnerCardMemberUserCardByOpenIdRequest.Types.UserInfo.Types.CustomField()
+                                {
+                                    Values = new List<string>() { MOCK_PLAIN_STR }
+                                }
+                            }
+                        }
+                    },
+                    static (request) => request.MobileNumber!,
+                    static (request) => request.UserInfo!.CommonFieldList![0].Value!,
+                    static (request) => request.UserInfo!.CustomFieldList![0].Values![0]!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /brand/profitsharing/orders）")]
+        public async Task TestEncryptRequestSensitiveProperty_CreateBrandProfitSharingOrderRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteCreateBrandProfitSharingOrderAsync,
+                    static () => new Models.CreateBrandProfitSharingOrderRequest()
+                    {
+                        ReceiverList = new List<Models.CreateBrandProfitSharingOrderRequest.Types.Receiver>()
+                        {
+                            new Models.CreateBrandProfitSharingOrderRequest.Types.Receiver()
+                            {
+                                Name = MOCK_PLAIN_STR
+                            }
+                        }
+                    },
+                    static (request) => request.ReceiverList![0].Name!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[GET] /capital/capitallhh/banks/search-banks-by-bank-account）")]
+        public async Task TestEncryptRequestSensitiveProperty_QueryCapitalBanksByBankAccountRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteQueryCapitalBanksByBankAccountAsync,
+                    static () => new Models.QueryCapitalBanksByBankAccountRequest()
+                    {
+                        AccountNumber = MOCK_PLAIN_STR
+                    },
+                    static (request) => request.AccountNumber!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /combine-transactions/app）")]
+        public async Task TestEncryptRequestSensitiveProperty_CreateCombineTransactionAppRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreateCombineTransactionAppAsync,
+                    static () => new Models.CreateCombineTransactionAppRequest()
+                    {
+                        CombinePayer = new Models.CreateCombineTransactionAppRequest.Types.Payer()
+                        {
+                            Identity = new Models.CreateCombineTransactionAppRequest.Types.Payer.Types.Identity()
+                            {
+                                IdName = MOCK_PLAIN_STR,
+                                IdNumber = MOCK_PLAIN_STR
+                            }
+                        }
+                    },
+                    static (request) => request.CombinePayer!.Identity!.IdName!,
+                    static (request) => request.CombinePayer!.Identity!.IdNumber!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /combine-transactions/h5）")]
+        public async Task TestEncryptRequestSensitiveProperty_CreateCombineTransactionH5Request()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreateCombineTransactionH5Async,
+                    static () => new Models.CreateCombineTransactionH5Request()
+                    {
+                        CombinePayer = new Models.CreateCombineTransactionH5Request.Types.Payer()
+                        {
+                            Identity = new Models.CreateCombineTransactionH5Request.Types.Payer.Types.Identity()
+                            {
+                                IdName = MOCK_PLAIN_STR,
+                                IdNumber = MOCK_PLAIN_STR
+                            }
+                        }
+                    },
+                    static (request) => request.CombinePayer!.Identity!.IdName!,
+                    static (request) => request.CombinePayer!.Identity!.IdNumber!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /combine-transactions/jsapi）")]
+        public async Task TestEncryptRequestSensitiveProperty_CreateCombineTransactionJsapiRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreateCombineTransactionJsapiAsync,
+                    static () => new Models.CreateCombineTransactionJsapiRequest()
+                    {
+                        CombinePayer = new Models.CreateCombineTransactionJsapiRequest.Types.Payer()
+                        {
+                            Identity = new Models.CreateCombineTransactionJsapiRequest.Types.Payer.Types.Identity()
+                            {
+                                IdName = MOCK_PLAIN_STR,
+                                IdNumber = MOCK_PLAIN_STR
+                            }
+                        }
+                    },
+                    static (request) => request.CombinePayer!.Identity!.IdName!,
+                    static (request) => request.CombinePayer!.Identity!.IdNumber!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /combine-transactions/miniprogram）")]
+        public async Task TestEncryptRequestSensitiveProperty_CreateCombineTransactionMiniProgramRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreateCombineTransactionMiniProgramAsync,
+                    static () => new Models.CreateCombineTransactionMiniProgramRequest()
+                    {
+                        CombinePayer = new Models.CreateCombineTransactionMiniProgramRequest.Types.Payer()
+                        {
+                            Identity = new Models.CreateCombineTransactionMiniProgramRequest.Types.Payer.Types.Identity()
+                            {
+                                IdName = MOCK_PLAIN_STR,
+                                IdNumber = MOCK_PLAIN_STR
+                            }
+                        }
+                    },
+                    static (request) => request.CombinePayer!.Identity!.IdName!,
+                    static (request) => request.CombinePayer!.Identity!.IdNumber!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /combine-transactions/native）")]
+        public async Task TestEncryptRequestSensitiveProperty_CreateCombineTransactionNativeRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreateCombineTransactionNativeAsync,
+                    static () => new Models.CreateCombineTransactionNativeRequest()
+                    {
+                        CombinePayer = new Models.CreateCombineTransactionNativeRequest.Types.Payer()
+                        {
+                            Identity = new Models.CreateCombineTransactionNativeRequest.Types.Payer.Types.Identity()
+                            {
+                                IdName = MOCK_PLAIN_STR,
+                                IdNumber = MOCK_PLAIN_STR
+                            }
+                        }
+                    },
+                    static (request) => request.CombinePayer!.Identity!.IdName!,
+                    static (request) => request.CombinePayer!.Identity!.IdNumber!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /ecommerce/account/apply-cancel-withdraw）")]
+        public async Task TestEncryptRequestSensitiveProperty_CreateEcommerceAccountCancelWithdrawApplicationRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteCreateEcommerceAccountCancelWithdrawApplicationAsync,
+                    static () => new Models.CreateEcommerceAccountCancelWithdrawApplicationRequest()
+                    {
+                        Payee = new Models.CreateEcommerceAccountCancelWithdrawApplicationRequest.Types.Payee()
+                        {
+                            BankAccount = new Models.CreateEcommerceAccountCancelWithdrawApplicationRequest.Types.Payee.Types.BankAccount()
+                            {
+                                AccountName = MOCK_PLAIN_STR,
+                                AccountNumber = MOCK_PLAIN_STR
+                            },
+                            Identify = new Models.CreateEcommerceAccountCancelWithdrawApplicationRequest.Types.Payee.Types.Identify()
+                            {
+                                IdName = MOCK_PLAIN_STR,
+                                IdNumber = MOCK_PLAIN_STR
+                            }
+                        }
+                    },
+                    static (request) => request.Payee!.BankAccount!.AccountName!,
+                    static (request) => request.Payee!.BankAccount!.AccountNumber!,
+                    static (request) => request.Payee!.Identify!.IdName!,
+                    static (request) => request.Payee!.Identify!.IdNumber!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /ecommerce/applyments）")]
+        public async Task TestEncryptRequestSensitiveProperty_CreateEcommerceApplymentRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteCreateEcommerceApplymentAsync,
+                    static () => new Models.CreateEcommerceApplymentRequest()
+                    {
+                        Contact = new Models.CreateEcommerceApplymentRequest.Types.Contact()
+                        {
+                            ContactName = MOCK_PLAIN_STR,
+                            IdNumber = MOCK_PLAIN_STR,
+                            MobileNumber = MOCK_PLAIN_STR,
+                            Email = MOCK_PLAIN_STR
+                        },
+                        IdCard = new Models.CreateEcommerceApplymentRequest.Types.IdCard()
+                        {
+                            IdCardName = MOCK_PLAIN_STR,
+                            IdCardNumber = MOCK_PLAIN_STR,
+                            IdCardAddress = MOCK_PLAIN_STR
+                        },
+                        IdDocument = new Models.CreateEcommerceApplymentRequest.Types.IdDocument()
+                        {
+                            IdDocumentName = MOCK_PLAIN_STR,
+                            IdDocumentNumber = MOCK_PLAIN_STR,
+                            IdDocumentAddress = MOCK_PLAIN_STR
+                        },
+                        UBOList = new List<Models.CreateEcommerceApplymentRequest.Types.UBO>()
+                        {
+                            new Models.CreateEcommerceApplymentRequest.Types.UBO()
+                            {
+                                IdName = MOCK_PLAIN_STR,
+                                IdNumber = MOCK_PLAIN_STR,
+                                IdAddress = MOCK_PLAIN_STR
+                            }
+                        },
+                        BankAccount = new Models.CreateEcommerceApplymentRequest.Types.BankAccount()
+                        {
+                            AccountName = MOCK_PLAIN_STR,
+                            AccountNumber = MOCK_PLAIN_STR
+                        }
+                    },
+                    static (request) => request.Contact!.ContactName!,
+                    static (request) => request.Contact!.IdNumber!,
+                    static (request) => request.Contact!.MobileNumber!,
+                    static (request) => request.Contact!.Email!,
+                    static (request) => request.IdCard!.IdCardName!,
+                    static (request) => request.IdCard!.IdCardNumber!,
+                    static (request) => request.IdCard!.IdCardAddress!,
+                    static (request) => request.IdDocument!.IdDocumentName!,
+                    static (request) => request.IdDocument!.IdDocumentNumber!,
+                    static (request) => request.IdDocument!.IdDocumentAddress!,
+                    static (request) => request.UBOList![0].IdName!,
+                    static (request) => request.UBOList![0].IdNumber!,
+                    static (request) => request.UBOList![0].IdAddress!,
+                    static (request) => request.BankAccount!.AccountName!,
+                    static (request) => request.BankAccount!.AccountNumber!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /ecommerce/mch-transfer/transfer-bills）")]
+        public async Task TestEncryptRequestSensitiveProperty_CreateEcommerceMerchantTransferBillRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteCreateEcommerceMerchantTransferBillAsync,
+                    static () => new Models.CreateEcommerceMerchantTransferBillRequest()
+                    {
+                        UserName = MOCK_PLAIN_STR
+                    },
+                    static (request) => request.UserName!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /ecommerce/profitsharing/orders）")]
+        public async Task TestEncryptRequestSensitiveProperty_CreateEcommerceProfitSharingOrderRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteCreateEcommerceProfitSharingOrderAsync,
+                    static () => new Models.CreateEcommerceProfitSharingOrderRequest()
+                    {
+                        ReceiverList = new List<Models.CreateEcommerceProfitSharingOrderRequest.Types.Receiver>()
+                        {
+                            new Models.CreateEcommerceProfitSharingOrderRequest.Types.Receiver()
+                            {
+                                Name = MOCK_PLAIN_STR
+                            }
+                        }
+                    },
+                    static (request) => request.ReceiverList![0].Name!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /ecommerce/profitsharing/receivers/add）")]
+        public async Task TestEncryptRequestSensitiveProperty_AddEcommerceProfitSharingReceiverRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteAddEcommerceProfitSharingReceiverAsync,
+                    static () => new Models.AddEcommerceProfitSharingReceiverRequest()
+                    {
+                        UserName = MOCK_PLAIN_STR
+                    },
+                    static (request) => request.UserName!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /ecommerce/refunds/{refund_id}/apply-abnormal-refund）")]
+        public async Task TestEncryptRequestSensitiveProperty_CreateEcommerceAbnormalRefundApplyRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteCreateEcommerceAbnormalRefundApplyAsync,
+                    static () => new Models.CreateEcommerceAbnormalRefundApplyRequest()
+                    {
+                        RefundId = "TEST",
+                        BankAccountNumber = MOCK_PLAIN_STR,
+                        RealName = MOCK_PLAIN_STR
+                    },
+                    static (request) => request.BankAccountNumber!,
+                    static (request) => request.RealName!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[GET] /ecommerce/subject-sub-merchants）")]
+        public async Task TestEncryptRequestSensitiveProperty_QueryEcommerceSubjectSubMerchantsRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteQueryEcommerceSubjectSubMerchantsAsync,
+                    static () => new Models.QueryEcommerceSubjectSubMerchantsRequest()
+                    {
+                        CertificateNumber = MOCK_PLAIN_STR
+                    },
+                    static (request) => request.CertificateNumber!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /eduschoolpay/contracts/presign）")]
+        public async Task TestEncryptRequestSensitiveProperty_PresignEducationSchoolPayContractRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecutePresignEducationSchoolPayContractAsync,
+                    static () => new Models.PresignEducationSchoolPayContractRequest()
+                    {
+                        Identity = new Models.PresignEducationSchoolPayContractRequest.Types.Identity()
+                        {
+                            RealName = MOCK_PLAIN_STR,
+                            CredentialNumber = MOCK_PLAIN_STR
+                        },
+                        BankCard = new Models.PresignEducationSchoolPayContractRequest.Types.BankCard()
+                        {
+                            BankCardNumber = MOCK_PLAIN_STR,
+                            MobileNumber = MOCK_PLAIN_STR
+                        }
+                    },
+                    static (request) => request.Identity!.RealName!,
+                    static (request) => request.Identity!.CredentialNumber!,
+                    static (request) => request.BankCard!.BankCardNumber!,
+                    static (request) => request.BankCard!.MobileNumber!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /fund-app/mch-transfer/transfer-bills）")]
+        public async Task TestEncryptRequestSensitiveProperty_CreateFundAppMerchantTransferBillRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreateFundAppMerchantTransferBillAsync,
+                    static () => new Models.CreateFundAppMerchantTransferBillRequest()
+                    {
+                        UserName = MOCK_PLAIN_STR
+                    },
+                    static (request) => request.UserName!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /fund-app/mch-transfer/transfer-bills/pre-transfer-with-authorization）")]
+        public async Task TestEncryptRequestSensitiveProperty_CreateFundAppMerchantTransferBillPreTransferWithAuthorizationRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreateFundAppMerchantTransferBillPreTransferWithAuthorizationAsync,
+                    static () => new Models.CreateFundAppMerchantTransferBillPreTransferWithAuthorizationRequest()
+                    {
+                        UserName = MOCK_PLAIN_STR
+                    },
+                    static (request) => request.UserName!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /fund-app/mch-transfer/transfer-bills/transfer）")]
+        public async Task TestEncryptRequestSensitiveProperty_CreateFundAppMerchantTransferBillTransferRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreateFundAppMerchantTransferBillTransferAsync,
+                    static () => new Models.CreateFundAppMerchantTransferBillTransferRequest()
+                    {
+                        UserName = MOCK_PLAIN_STR
+                    },
+                    static (request) => request.UserName!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /fund-app/mch-transfer/transfer-to-qq-wallet-bills）")]
+        public async Task TestEncryptRequestSensitiveProperty_CreateFundAppMerchantTransferToQQWalletBillRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreateFundAppMerchantTransferToQQWalletBillAsync,
+                    static () => new Models.CreateFundAppMerchantTransferToQQWalletBillRequest()
+                    {
+                        UserName = MOCK_PLAIN_STR
+                    },
+                    static (request) => request.UserName!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /fund-app/brand-redpacket/brand-merchant-batches）")]
+        public async Task TestEncryptRequestSensitiveProperty_CreateFundAppBrandRedPacketBrandMerchantBatchRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreateFundAppBrandRedPacketBrandMerchantBatchAsync,
+                    static () => new Models.CreateFundAppBrandRedPacketBrandMerchantBatchRequest()
+                    {
+                        TransferDetailList = new List<Models.CreateFundAppBrandRedPacketBrandMerchantBatchRequest.Types.TransferDetail>()
+                        {
+                            new Models.CreateFundAppBrandRedPacketBrandMerchantBatchRequest.Types.TransferDetail()
+                            {
+                                UserName = MOCK_PLAIN_STR
+                            }
+                        }
+                    },
+                    static (request) => request.TransferDetailList![0].UserName!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /inspolicymgr/deduct/policies）")]
+        public async Task TestEncryptRequestSensitiveProperty_CreateInsurancePolicyManagerDeductPolicyRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreateInsurancePolicyManagerDeductPolicyAsync,
+                    static () => new Models.CreateInsurancePolicyManagerDeductPolicyRequest()
+                    {
+                        InsuredNameList = new List<string>() { MOCK_PLAIN_STR }
+                    },
+                    static (request) => request.InsuredNameList![0]!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[PATCH] /inspolicymgr/deduct/policies/{out_insurance_no}）")]
+        public async Task TestEncryptRequestSensitiveProperty_UpdateInsurancePolicyManagerDeductPolicyRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteUpdateInsurancePolicyManagerDeductPolicyAsync,
+                    static () => new Models.UpdateInsurancePolicyManagerDeductPolicyRequest()
+                    {
+                        OutInsuranceNumber = "TEST",
+                        InsuredNameList = new List<string>() { MOCK_PLAIN_STR }
+                    },
+                    static (request) => request.InsuredNameList![0]!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /inspolicymgr/user-pay/policies）")]
+        public async Task TestEncryptRequestSensitiveProperty_CreateInsurancePolicyManagerUserPayPolicyRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreateInsurancePolicyManagerUserPayPolicyAsync,
+                    static () => new Models.CreateInsurancePolicyManagerUserPayPolicyRequest()
+                    {
+                        InsuredNameList = new List<string>() { MOCK_PLAIN_STR }
+                    },
+                    static (request) => request.InsuredNameList![0]!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[PATCH] /inspolicymgr/user-pay/policies/{out_insurance_no}）")]
+        public async Task TestEncryptRequestSensitiveProperty_UpdateInsurancePolicyManagerUserPayPolicyRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteUpdateInsurancePolicyManagerUserPayPolicyAsync,
+                    static () => new Models.UpdateInsurancePolicyManagerUserPayPolicyRequest()
+                    {
+                        OutInsuranceNumber = "TEST",
+                        InsuredNameList = new List<string>() { MOCK_PLAIN_STR }
+                    },
+                    static (request) => request.InsuredNameList![0]!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /marketing/membercard-open/cards/{card_id}/phone-membercard/import）")]
+        public async Task TestEncryptRequestSensitiveProperty_ImportMarketingMemberCardOpenCardPhoneRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteImportMarketingMemberCardOpenCardPhoneAsync,
+                    static () => new Models.ImportMarketingMemberCardOpenCardPhoneRequest()
+                    {
+                        CardId = "TEST",
+                        MobileNumber = MOCK_PLAIN_STR
+                    },
+                    static (request) => request.MobileNumber!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /marketing/shopping-receipt/shoppingreceipts）")]
+        public async Task TestEncryptRequestSensitiveProperty_UploadMarketingShoppingReceiptRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteUploadMarketingShoppingReceiptAsync,
+                    static () => new Models.UploadMarketingShoppingReceiptRequest()
+                    {
+                        MerchantContactInformation = new Models.UploadMarketingShoppingReceiptRequest.Types.MerchantContactInformation()
+                        {
+                            ConsultationPhoneNumber = MOCK_PLAIN_STR
+                        }
+                    },
+                    static (request) => request.MerchantContactInformation!.ConsultationPhoneNumber!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /mch_operate/risk/withdrawl-apply）")]
+        public async Task TestEncryptRequestSensitiveProperty_CreateMerchantOperateRiskWithdrawlApplyRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteBankExtensions.ExecuteCreateMerchantOperateRiskWithdrawlApplyAsync,
+                    static () => new Models.CreateMerchantOperateRiskWithdrawlApplyRequest()
+                    {
+                        Payee = new Models.CreateMerchantOperateRiskWithdrawlApplyRequest.Types.Payee()
+                        {
+                            BankAccount = new Models.CreateMerchantOperateRiskWithdrawlApplyRequest.Types.Payee.Types.BankAccount()
+                            {
+                                AccountName = MOCK_PLAIN_STR,
+                                AccountNumber = MOCK_PLAIN_STR
+                            },
+                            Identity = new Models.CreateMerchantOperateRiskWithdrawlApplyRequest.Types.Payee.Types.Identity()
+                            {
+                                IdName = MOCK_PLAIN_STR,
+                                IdNumber = MOCK_PLAIN_STR,
+                            }
+                        }
+                    },
+                    static (request) => request.Payee!.BankAccount!.AccountName!,
+                    static (request) => request.Payee!.BankAccount!.AccountNumber!,
+                    static (request) => request.Payee!.Identity!.IdName!,
+                    static (request) => request.Payee!.Identity!.IdNumber!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /mchalterapply/mchcontactalterapplyment）")]
+        public async Task TestEncryptRequestSensitiveProperty_CreateMerchantAlterApplyMerchantContactAlterApplymentRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteCreateMerchantAlterApplyMerchantContactAlterApplymentAsync,
+                    static () => new Models.CreateMerchantAlterApplyMerchantContactAlterApplymentRequest()
+                    {
+                        Contact = new Models.CreateMerchantAlterApplyMerchantContactAlterApplymentRequest.Types.Contact()
+                        {
+                            ContactName = MOCK_PLAIN_STR,
+                            IdNumber = MOCK_PLAIN_STR,
+                            MobileNumber = MOCK_PLAIN_STR
+                        }
+                    },
+                    static (request) => request.Contact!.ContactName!,
+                    static (request) => request.Contact!.IdNumber!,
+                    static (request) => request.Contact!.MobileNumber!
+                );
+            }
+        }
+
+        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /mchalterapply/mchsubjectalterapplyment）")]
+        public async Task TestEncryptRequestSensitiveProperty_CreateMerchantAlterApplyMerchantSubjectAlterApplymentRequest()
+        {
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
+            {
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteCreateMerchantAlterApplyMerchantSubjectAlterApplymentAsync,
+                    static () => new Models.CreateMerchantAlterApplyMerchantSubjectAlterApplymentRequest()
+                    {
+                        LegalPerson = new Models.CreateMerchantAlterApplyMerchantSubjectAlterApplymentRequest.Types.LegalPerson()
+                        {
+                            IdName = MOCK_PLAIN_STR,
+                            IdNumber = MOCK_PLAIN_STR,
+                            IdAddress = MOCK_PLAIN_STR
+                        },
+                        UBOList = new List<Models.CreateMerchantAlterApplyMerchantSubjectAlterApplymentRequest.Types.UBO>()
+                        {
+                            new Models.CreateMerchantAlterApplyMerchantSubjectAlterApplymentRequest.Types.UBO()
                             {
                                 IdName = MOCK_PLAIN_STR,
                                 IdNumber = MOCK_PLAIN_STR,
@@ -216,4659 +1008,845 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                             }
                         }
                     },
-                    BankAccount = new Models.CreateApplyForSubMerchantApplymentRequest.Types.BankAccount()
-                    {
-                        AccountName = MOCK_PLAIN_STR,
-                        AccountNumber = MOCK_PLAIN_STR
-                    }
-                };
+                    static (request) => request.LegalPerson!.IdName!,
+                    static (request) => request.LegalPerson!.IdNumber!,
+                    static (request) => request.LegalPerson!.IdAddress!,
+                    static (request) => request.UBOList![0].IdName!,
+                    static (request) => request.UBOList![0].IdNumber!,
+                    static (request) => request.UBOList![0].IdAddress!
+                );
             }
-
-            static void AssertMocks(Models.CreateApplyForSubMerchantApplymentRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Contact!.ContactName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Contact!.IdNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Contact!.MobileNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Contact!.Email!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Subject!.Identity!.IdCard!.IdCardName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Subject!.Identity!.IdCard!.IdCardNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Subject!.Identity!.IdCard!.IdCardAddress!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Subject!.Identity!.IdDocument!.IdDocumentName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Subject!.Identity!.IdDocument!.IdDocumentNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Subject!.Identity!.IdDocument!.IdDocumentAddress!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Subject!.UBOList![0].IdName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Subject!.UBOList![0].IdNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Subject!.UBOList![0].IdAddress!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.BankAccount!.AccountName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.BankAccount!.AccountNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Contact!.ContactName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Contact!.IdNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Contact!.MobileNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Contact!.Email!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Subject!.Identity!.IdCard!.IdCardName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Subject!.Identity!.IdCard!.IdCardNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Subject!.Identity!.IdCard!.IdCardAddress!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Subject!.Identity!.IdDocument!.IdDocumentName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Subject!.Identity!.IdDocument!.IdDocumentNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Subject!.Identity!.IdDocument!.IdDocumentAddress!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Subject!.UBOList![0].IdName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Subject!.UBOList![0].IdNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Subject!.UBOList![0].IdAddress!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.BankAccount!.AccountName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.BankAccount!.AccountNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateApplyForSubMerchantApplymentAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateApplyForSubMerchantApplymentAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /bank-transfer/batches）")]
-        public async Task TestEncryptRequestSensitiveProperty_CreateBankTransferBatchRequest()
-        {
-            static Models.CreateBankTransferBatchRequest GenerateMockRequestModel()
-            {
-                return new Models.CreateBankTransferBatchRequest()
-                {
-                    TransferDetailList = new List<Models.CreateBankTransferBatchRequest.Types.TransferDetail>()
-                    {
-                        new Models.CreateBankTransferBatchRequest.Types.TransferDetail()
-                        {
-                            UserName = MOCK_PLAIN_STR,
-                            UserIdCardNumber = MOCK_PLAIN_STR
-                        }
-                    }
-                };
-            }
-
-            static void AssertMocks(Models.CreateBankTransferBatchRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.TransferDetailList![0].UserName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.TransferDetailList![0].UserIdCardNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.TransferDetailList![0].UserName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.TransferDetailList![0].UserIdCardNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateBankTransferBatchAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateBankTransferBatchAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /brand/applyments）")]
-        public async Task TestEncryptRequestSensitiveProperty_CreateBrandApplymentRequest()
-        {
-            static Models.CreateBrandApplymentRequest GenerateMockRequestModel()
-            {
-                return new Models.CreateBrandApplymentRequest()
-                {
-                    Administrator = new Models.CreateBrandApplymentRequest.Types.Administrator()
-                    {
-                        AdminName = MOCK_PLAIN_STR,
-                        IdCardNumber = MOCK_PLAIN_STR
-                    }
-                };
-            }
-
-            static void AssertMocks(Models.CreateBrandApplymentRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Administrator!.AdminName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Administrator!.IdCardNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Administrator!.AdminName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Administrator!.IdCardNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateBrandApplymentAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateBrandApplymentAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[PATCH] /brand/partner/card-member/user-cards/{user_card_code}）")]
-        public async Task TestEncryptRequestSensitiveProperty_UpdateBrandPartnerCardMemberUserCardRequest()
-        {
-            static Models.UpdateBrandPartnerCardMemberUserCardRequest GenerateMockRequestModel()
-            {
-                return new Models.UpdateBrandPartnerCardMemberUserCardRequest()
-                {
-                    UserCardCode = "TEST",
-                    MobileNumber = MOCK_PLAIN_STR,
-                    UserInfo = new Models.UpdateBrandPartnerCardMemberUserCardRequest.Types.UserInfo()
-                    {
-                        CommonFieldList = new List<Models.UpdateBrandPartnerCardMemberUserCardRequest.Types.UserInfo.Types.CommonField>()
-                        {
-                            new Models.UpdateBrandPartnerCardMemberUserCardRequest.Types.UserInfo.Types.CommonField()
-                            {
-                                Value = MOCK_PLAIN_STR
-                            }
-                        },
-                        CustomFieldList = new List<Models.UpdateBrandPartnerCardMemberUserCardRequest.Types.UserInfo.Types.CustomField>()
-                        {
-                            new Models.UpdateBrandPartnerCardMemberUserCardRequest.Types.UserInfo.Types.CustomField()
-                            {
-                                Values = new List<string>() { MOCK_PLAIN_STR }
-                            }
-                        }
-                    }
-                };
-            }
-
-            static void AssertMocks(Models.UpdateBrandPartnerCardMemberUserCardRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.MobileNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UserInfo!.CommonFieldList![0].Value!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UserInfo!.CustomFieldList![0].Values![0]));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteUpdateBrandPartnerCardMemberUserCardAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteUpdateBrandPartnerCardMemberUserCardAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /brand/partner/card-member/user-cards/{user_card_code}/confirm）")]
-        public async Task TestEncryptRequestSensitiveProperty_ConfirmBrandPartnerCardMemberUserCardRequest()
-        {
-            static Models.ConfirmBrandPartnerCardMemberUserCardRequest GenerateMockRequestModel()
-            {
-                return new Models.ConfirmBrandPartnerCardMemberUserCardRequest()
-                {
-                    UserCardCode = "TEST",
-                    MobileNumber = MOCK_PLAIN_STR,
-                    UserInfo = new Models.ConfirmBrandPartnerCardMemberUserCardRequest.Types.UserInfo()
-                    {
-                        CommonFieldList = new List<Models.ConfirmBrandPartnerCardMemberUserCardRequest.Types.UserInfo.Types.CommonField>()
-                        {
-                            new Models.ConfirmBrandPartnerCardMemberUserCardRequest.Types.UserInfo.Types.CommonField()
-                            {
-                                Value = MOCK_PLAIN_STR
-                            }
-                        },
-                        CustomFieldList = new List<Models.ConfirmBrandPartnerCardMemberUserCardRequest.Types.UserInfo.Types.CustomField>()
-                        {
-                            new Models.ConfirmBrandPartnerCardMemberUserCardRequest.Types.UserInfo.Types.CustomField()
-                            {
-                                Values = new List<string>() { MOCK_PLAIN_STR }
-                            }
-                        }
-                    }
-                };
-            }
-
-            static void AssertMocks(Models.ConfirmBrandPartnerCardMemberUserCardRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.MobileNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UserInfo!.CommonFieldList![0].Value!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UserInfo!.CustomFieldList![0].Values![0]));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteConfirmBrandPartnerCardMemberUserCardAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteConfirmBrandPartnerCardMemberUserCardAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /brand/partner/card-member/user-cards/import-by-openid）")]
-        public async Task TestEncryptRequestSensitiveProperty_ImportBrandPartnerCardMemberUserCardByOpenIdRequest()
-        {
-            static Models.ImportBrandPartnerCardMemberUserCardByOpenIdRequest GenerateMockRequestModel()
-            {
-                return new Models.ImportBrandPartnerCardMemberUserCardByOpenIdRequest()
-                {
-                    MobileNumber = MOCK_PLAIN_STR,
-                    UserInfo = new Models.ImportBrandPartnerCardMemberUserCardByOpenIdRequest.Types.UserInfo()
-                    {
-                        CommonFieldList = new List<Models.ImportBrandPartnerCardMemberUserCardByOpenIdRequest.Types.UserInfo.Types.CommonField>()
-                        {
-                            new Models.ImportBrandPartnerCardMemberUserCardByOpenIdRequest.Types.UserInfo.Types.CommonField()
-                            {
-                                Value = MOCK_PLAIN_STR
-                            }
-                        },
-                        CustomFieldList = new List<Models.ImportBrandPartnerCardMemberUserCardByOpenIdRequest.Types.UserInfo.Types.CustomField>()
-                        {
-                            new Models.ImportBrandPartnerCardMemberUserCardByOpenIdRequest.Types.UserInfo.Types.CustomField()
-                            {
-                                Values = new List<string>() { MOCK_PLAIN_STR }
-                            }
-                        }
-                    }
-                };
-            }
-
-            static void AssertMocks(Models.ImportBrandPartnerCardMemberUserCardByOpenIdRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.MobileNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UserInfo!.CommonFieldList![0].Value!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UserInfo!.CustomFieldList![0].Values![0]));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteImportBrandPartnerCardMemberUserCardByOpenIdAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteImportBrandPartnerCardMemberUserCardByOpenIdAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /brand/profitsharing/orders）")]
-        public async Task TestEncryptRequestSensitiveProperty_CreateBrandProfitSharingOrderRequest()
-        {
-            static Models.CreateBrandProfitSharingOrderRequest GenerateMockRequestModel()
-            {
-                return new Models.CreateBrandProfitSharingOrderRequest()
-                {
-                    ReceiverList = new List<Models.CreateBrandProfitSharingOrderRequest.Types.Receiver>()
-                    {
-                        new Models.CreateBrandProfitSharingOrderRequest.Types.Receiver()
-                        {
-                            Name = MOCK_PLAIN_STR
-                        }
-                    }
-                };
-            }
-
-            static void AssertMocks(Models.CreateBrandProfitSharingOrderRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.ReceiverList![0].Name!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.ReceiverList![0].Name!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateBrandProfitSharingOrderAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateBrandProfitSharingOrderAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[GET] /capital/capitallhh/banks/search-banks-by-bank-account）")]
-        public async Task TestEncryptRequestSensitiveProperty_QueryCapitalBanksByBankAccountRequest()
-        {
-            static Models.QueryCapitalBanksByBankAccountRequest GenerateMockRequestModel()
-            {
-                return new Models.QueryCapitalBanksByBankAccountRequest()
-                {
-                    AccountNumber = MOCK_PLAIN_STR
-                };
-            }
-
-            static void AssertMocks(Models.QueryCapitalBanksByBankAccountRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.AccountNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.AccountNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteQueryCapitalBanksByBankAccountAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteQueryCapitalBanksByBankAccountAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /combine-transactions/app）")]
-        public async Task TestEncryptRequestSensitiveProperty_CreateCombineTransactionAppRequest()
-        {
-            static Models.CreateCombineTransactionAppRequest GenerateMockRequestModel()
-            {
-                return new Models.CreateCombineTransactionAppRequest()
-                {
-                    CombinePayer = new Models.CreateCombineTransactionAppRequest.Types.Payer()
-                    {
-                        Identity = new Models.CreateCombineTransactionAppRequest.Types.Payer.Types.Identity()
-                        {
-                            IdName = MOCK_PLAIN_STR,
-                            IdNumber = MOCK_PLAIN_STR
-                        }
-                    }
-                };
-            }
-
-            static void AssertMocks(Models.CreateCombineTransactionAppRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.CombinePayer!.Identity!.IdName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.CombinePayer!.Identity!.IdNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.CombinePayer!.Identity!.IdName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.CombinePayer!.Identity!.IdNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateCombineTransactionAppAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateCombineTransactionAppAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /combine-transactions/h5）")]
-        public async Task TestEncryptRequestSensitiveProperty_CreateCombineTransactionH5Request()
-        {
-            static Models.CreateCombineTransactionH5Request GenerateMockRequestModel()
-            {
-                return new Models.CreateCombineTransactionH5Request()
-                {
-                    CombinePayer = new Models.CreateCombineTransactionH5Request.Types.Payer()
-                    {
-                        Identity = new Models.CreateCombineTransactionH5Request.Types.Payer.Types.Identity()
-                        {
-                            IdName = MOCK_PLAIN_STR,
-                            IdNumber = MOCK_PLAIN_STR
-                        }
-                    }
-                };
-            }
-
-            static void AssertMocks(Models.CreateCombineTransactionH5Request request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.CombinePayer!.Identity!.IdName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.CombinePayer!.Identity!.IdNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.CombinePayer!.Identity!.IdName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.CombinePayer!.Identity!.IdNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateCombineTransactionH5Async(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateCombineTransactionH5Async(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /combine-transactions/jsapi）")]
-        public async Task TestEncryptRequestSensitiveProperty_CreateCombineTransactionJsapiRequest()
-        {
-            static Models.CreateCombineTransactionJsapiRequest GenerateMockRequestModel()
-            {
-                return new Models.CreateCombineTransactionJsapiRequest()
-                {
-                    CombinePayer = new Models.CreateCombineTransactionJsapiRequest.Types.Payer()
-                    {
-                        Identity = new Models.CreateCombineTransactionJsapiRequest.Types.Payer.Types.Identity()
-                        {
-                            IdName = MOCK_PLAIN_STR,
-                            IdNumber = MOCK_PLAIN_STR
-                        }
-                    }
-                };
-            }
-
-            static void AssertMocks(Models.CreateCombineTransactionJsapiRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.CombinePayer!.Identity!.IdName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.CombinePayer!.Identity!.IdNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.CombinePayer!.Identity!.IdName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.CombinePayer!.Identity!.IdNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateCombineTransactionJsapiAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateCombineTransactionJsapiAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /combine-transactions/miniprogram）")]
-        public async Task TestEncryptRequestSensitiveProperty_CreateCombineTransactionMiniProgramRequest()
-        {
-            static Models.CreateCombineTransactionMiniProgramRequest GenerateMockRequestModel()
-            {
-                return new Models.CreateCombineTransactionMiniProgramRequest()
-                {
-                    CombinePayer = new Models.CreateCombineTransactionMiniProgramRequest.Types.Payer()
-                    {
-                        Identity = new Models.CreateCombineTransactionMiniProgramRequest.Types.Payer.Types.Identity()
-                        {
-                            IdName = MOCK_PLAIN_STR,
-                            IdNumber = MOCK_PLAIN_STR
-                        }
-                    }
-                };
-            }
-
-            static void AssertMocks(Models.CreateCombineTransactionMiniProgramRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.CombinePayer!.Identity!.IdName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.CombinePayer!.Identity!.IdNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.CombinePayer!.Identity!.IdName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.CombinePayer!.Identity!.IdNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateCombineTransactionMiniProgramAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateCombineTransactionMiniProgramAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /combine-transactions/native）")]
-        public async Task TestEncryptRequestSensitiveProperty_CreateCombineTransactionNativeRequest()
-        {
-            static Models.CreateCombineTransactionNativeRequest GenerateMockRequestModel()
-            {
-                return new Models.CreateCombineTransactionNativeRequest()
-                {
-                    CombinePayer = new Models.CreateCombineTransactionNativeRequest.Types.Payer()
-                    {
-                        Identity = new Models.CreateCombineTransactionNativeRequest.Types.Payer.Types.Identity()
-                        {
-                            IdName = MOCK_PLAIN_STR,
-                            IdNumber = MOCK_PLAIN_STR
-                        }
-                    }
-                };
-            }
-
-            static void AssertMocks(Models.CreateCombineTransactionNativeRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.CombinePayer!.Identity!.IdName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.CombinePayer!.Identity!.IdNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.CombinePayer!.Identity!.IdName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.CombinePayer!.Identity!.IdNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateCombineTransactionNativeAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateCombineTransactionNativeAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /ecommerce/account/apply-cancel-withdraw）")]
-        public async Task TestEncryptRequestSensitiveProperty_CreateEcommerceAccountCancelWithdrawApplicationRequest()
-        {
-            static Models.CreateEcommerceAccountCancelWithdrawApplicationRequest GenerateMockRequestModel()
-            {
-                return new Models.CreateEcommerceAccountCancelWithdrawApplicationRequest()
-                {
-                    Payee = new Models.CreateEcommerceAccountCancelWithdrawApplicationRequest.Types.Payee()
-                    {
-                        BankAccount = new Models.CreateEcommerceAccountCancelWithdrawApplicationRequest.Types.Payee.Types.BankAccount()
-                        {
-                            AccountName = MOCK_PLAIN_STR,
-                            AccountNumber = MOCK_PLAIN_STR
-                        },
-                        Identify = new Models.CreateEcommerceAccountCancelWithdrawApplicationRequest.Types.Payee.Types.Identify()
-                        {
-                            IdName = MOCK_PLAIN_STR,
-                            IdNumber = MOCK_PLAIN_STR
-                        }
-                    }
-                };
-            }
-
-            static void AssertMocks(Models.CreateEcommerceAccountCancelWithdrawApplicationRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Payee!.BankAccount!.AccountName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Payee!.BankAccount!.AccountNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Payee!.Identify!.IdName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Payee!.Identify!.IdNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Payee!.BankAccount!.AccountName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Payee!.BankAccount!.AccountNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Payee!.Identify!.IdName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Payee!.Identify!.IdNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateEcommerceAccountCancelWithdrawApplicationAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateEcommerceAccountCancelWithdrawApplicationAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /ecommerce/applyments）")]
-        public async Task TestEncryptRequestSensitiveProperty_CreateEcommerceApplymentRequest()
-        {
-            static Models.CreateEcommerceApplymentRequest GenerateMockRequestModel()
-            {
-                return new Models.CreateEcommerceApplymentRequest()
-                {
-                    Contact = new Models.CreateEcommerceApplymentRequest.Types.Contact()
-                    {
-                        ContactName = MOCK_PLAIN_STR,
-                        IdNumber = MOCK_PLAIN_STR,
-                        MobileNumber = MOCK_PLAIN_STR,
-                        Email = MOCK_PLAIN_STR
-                    },
-                    IdCard = new Models.CreateEcommerceApplymentRequest.Types.IdCard()
-                    {
-                        IdCardName = MOCK_PLAIN_STR,
-                        IdCardNumber = MOCK_PLAIN_STR,
-                        IdCardAddress = MOCK_PLAIN_STR
-                    },
-                    IdDocument = new Models.CreateEcommerceApplymentRequest.Types.IdDocument()
-                    {
-                        IdDocumentName = MOCK_PLAIN_STR,
-                        IdDocumentNumber = MOCK_PLAIN_STR,
-                        IdDocumentAddress = MOCK_PLAIN_STR
-                    },
-                    UBOList = new List<Models.CreateEcommerceApplymentRequest.Types.UBO>()
-                    {
-                        new Models.CreateEcommerceApplymentRequest.Types.UBO()
-                        {
-                            IdName = MOCK_PLAIN_STR,
-                            IdNumber = MOCK_PLAIN_STR,
-                            IdAddress = MOCK_PLAIN_STR
-                        }
-                    },
-                    BankAccount = new Models.CreateEcommerceApplymentRequest.Types.BankAccount()
-                    {
-                        AccountName = MOCK_PLAIN_STR,
-                        AccountNumber = MOCK_PLAIN_STR
-                    }
-                };
-            }
-
-            static void AssertMocks(Models.CreateEcommerceApplymentRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Contact!.ContactName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Contact!.IdNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Contact!.MobileNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Contact!.Email!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.IdCard!.IdCardName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.IdCard!.IdCardNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.IdCard!.IdCardAddress!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.IdDocument!.IdDocumentName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.IdDocument!.IdDocumentNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.IdDocument!.IdDocumentAddress!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.UBOList![0].IdName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.UBOList![0].IdNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.UBOList![0].IdAddress!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.BankAccount!.AccountName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.BankAccount!.AccountNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Contact!.ContactName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Contact!.IdNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Contact!.MobileNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Contact!.Email!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.IdCard!.IdCardName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.IdCard!.IdCardNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.IdCard!.IdCardAddress!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.IdDocument!.IdDocumentName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.IdDocument!.IdDocumentNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.IdDocument!.IdDocumentAddress!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UBOList![0].IdName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UBOList![0].IdNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UBOList![0].IdAddress!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.BankAccount!.AccountName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.BankAccount!.AccountNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateEcommerceApplymentAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateEcommerceApplymentAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /ecommerce/mch-transfer/transfer-bills）")]
-        public async Task TestEncryptRequestSensitiveProperty_CreateEcommerceMerchantTransferBillRequest()
-        {
-            static Models.CreateEcommerceMerchantTransferBillRequest GenerateMockRequestModel()
-            {
-                return new Models.CreateEcommerceMerchantTransferBillRequest()
-                {
-                    UserName = MOCK_PLAIN_STR
-                };
-            }
-
-            static void AssertMocks(Models.CreateEcommerceMerchantTransferBillRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.UserName!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UserName!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateEcommerceMerchantTransferBillAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateEcommerceMerchantTransferBillAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /ecommerce/profitsharing/orders）")]
-        public async Task TestEncryptRequestSensitiveProperty_CreateEcommerceProfitSharingOrderRequest()
-        {
-            static Models.CreateEcommerceProfitSharingOrderRequest GenerateMockRequestModel()
-            {
-                return new Models.CreateEcommerceProfitSharingOrderRequest()
-                {
-                    ReceiverList = new List<Models.CreateEcommerceProfitSharingOrderRequest.Types.Receiver>()
-                    {
-                        new Models.CreateEcommerceProfitSharingOrderRequest.Types.Receiver()
-                        {
-                            Name = MOCK_PLAIN_STR
-                        }
-                    }
-                };
-            }
-
-            static void AssertMocks(Models.CreateEcommerceProfitSharingOrderRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.ReceiverList![0].Name!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.ReceiverList![0].Name!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateEcommerceProfitSharingOrderAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateEcommerceProfitSharingOrderAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /ecommerce/profitsharing/receivers/add）")]
-        public async Task TestEncryptRequestSensitiveProperty_AddEcommerceProfitSharingReceiverRequest()
-        {
-            static Models.AddEcommerceProfitSharingReceiverRequest GenerateMockRequestModel()
-            {
-                return new Models.AddEcommerceProfitSharingReceiverRequest()
-                {
-                    UserName = MOCK_PLAIN_STR
-                };
-            }
-
-            static void AssertMocks(Models.AddEcommerceProfitSharingReceiverRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.UserName!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UserName!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteAddEcommerceProfitSharingReceiverAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteAddEcommerceProfitSharingReceiverAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /ecommerce/refunds/{refund_id}/apply-abnormal-refund）")]
-        public async Task TestEncryptRequestSensitiveProperty_CreateEcommerceAbnormalRefundApplyRequest()
-        {
-            static Models.CreateEcommerceAbnormalRefundApplyRequest GenerateMockRequestModel()
-            {
-                return new Models.CreateEcommerceAbnormalRefundApplyRequest()
-                {
-                    RefundId = "TEST",
-                    BankAccountNumber = MOCK_PLAIN_STR,
-                    RealName = MOCK_PLAIN_STR
-                };
-            }
-
-            static void AssertMocks(Models.CreateEcommerceAbnormalRefundApplyRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.BankAccountNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.RealName!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.BankAccountNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.RealName!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateEcommerceAbnormalRefundApplyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateEcommerceAbnormalRefundApplyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[GET] /ecommerce/subject-sub-merchants）")]
-        public async Task TestEncryptRequestSensitiveProperty_QueryEcommerceSubjectSubMerchantsRequest()
-        {
-            static Models.QueryEcommerceSubjectSubMerchantsRequest GenerateMockRequestModel()
-            {
-                return new Models.QueryEcommerceSubjectSubMerchantsRequest()
-                {
-                    CertificateNumber = MOCK_PLAIN_STR
-                };
-            }
-
-            static void AssertMocks(Models.QueryEcommerceSubjectSubMerchantsRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.CertificateNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.CertificateNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteQueryEcommerceSubjectSubMerchantsAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteQueryEcommerceSubjectSubMerchantsAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /eduschoolpay/contracts/presign）")]
-        public async Task TestEncryptRequestSensitiveProperty_PresignEducationSchoolPayContractRequest()
-        {
-            static Models.PresignEducationSchoolPayContractRequest GenerateMockRequestModel()
-            {
-                return new Models.PresignEducationSchoolPayContractRequest()
-                {
-                    Identity = new Models.PresignEducationSchoolPayContractRequest.Types.Identity()
-                    {
-                        RealName = MOCK_PLAIN_STR,
-                        CredentialNumber = MOCK_PLAIN_STR
-                    },
-                    BankCard = new Models.PresignEducationSchoolPayContractRequest.Types.BankCard()
-                    {
-                        BankCardNumber = MOCK_PLAIN_STR,
-                        MobileNumber = MOCK_PLAIN_STR
-                    }
-                };
-            }
-
-            static void AssertMocks(Models.PresignEducationSchoolPayContractRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Identity!.RealName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Identity!.CredentialNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.BankCard!.BankCardNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.BankCard!.MobileNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Identity!.RealName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Identity!.CredentialNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.BankCard!.BankCardNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.BankCard!.MobileNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecutePresignEducationSchoolPayContractAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecutePresignEducationSchoolPayContractAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /fund-app/mch-transfer/transfer-bills）")]
-        public async Task TestEncryptRequestSensitiveProperty_CreateFundAppMerchantTransferBillRequest()
-        {
-            static Models.CreateFundAppMerchantTransferBillRequest GenerateMockRequestModel()
-            {
-                return new Models.CreateFundAppMerchantTransferBillRequest()
-                {
-                    UserName = MOCK_PLAIN_STR
-                };
-            }
-
-            static void AssertMocks(Models.CreateFundAppMerchantTransferBillRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.UserName!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UserName!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateFundAppMerchantTransferBillAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateFundAppMerchantTransferBillAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /fund-app/mch-transfer/transfer-bills/pre-transfer-with-authorization）")]
-        public async Task TestEncryptRequestSensitiveProperty_CreateFundAppMerchantTransferBillPreTransferWithAuthorizationRequest()
-        {
-            static Models.CreateFundAppMerchantTransferBillPreTransferWithAuthorizationRequest GenerateMockRequestModel()
-            {
-                return new Models.CreateFundAppMerchantTransferBillPreTransferWithAuthorizationRequest()
-                {
-                    UserName = MOCK_PLAIN_STR
-                };
-            }
-
-            static void AssertMocks(Models.CreateFundAppMerchantTransferBillPreTransferWithAuthorizationRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.UserName!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UserName!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateFundAppMerchantTransferBillPreTransferWithAuthorizationAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateFundAppMerchantTransferBillPreTransferWithAuthorizationAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /fund-app/mch-transfer/transfer-bills/transfer）")]
-        public async Task TestEncryptRequestSensitiveProperty_CreateFundAppMerchantTransferBillTransferRequest()
-        {
-            static Models.CreateFundAppMerchantTransferBillTransferRequest GenerateMockRequestModel()
-            {
-                return new Models.CreateFundAppMerchantTransferBillTransferRequest()
-                {
-                    UserName = MOCK_PLAIN_STR
-                };
-            }
-
-            static void AssertMocks(Models.CreateFundAppMerchantTransferBillTransferRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.UserName!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UserName!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateFundAppMerchantTransferBillTransferAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateFundAppMerchantTransferBillTransferAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /fund-app/mch-transfer/transfer-to-qq-wallet-bills）")]
-        public async Task TestEncryptRequestSensitiveProperty_CreateFundAppMerchantTransferToQQWalletBillRequest()
-        {
-            static Models.CreateFundAppMerchantTransferToQQWalletBillRequest GenerateMockRequestModel()
-            {
-                return new Models.CreateFundAppMerchantTransferToQQWalletBillRequest()
-                {
-                    UserName = MOCK_PLAIN_STR
-                };
-            }
-
-            static void AssertMocks(Models.CreateFundAppMerchantTransferToQQWalletBillRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.UserName!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UserName!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateFundAppMerchantTransferToQQWalletBillAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateFundAppMerchantTransferToQQWalletBillAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /fund-app/brand-redpacket/brand-merchant-batches）")]
-        public async Task TestEncryptRequestSensitiveProperty_CreateFundAppBrandRedPacketBrandMerchantBatchRequest()
-        {
-            static Models.CreateFundAppBrandRedPacketBrandMerchantBatchRequest GenerateMockRequestModel()
-            {
-                return new Models.CreateFundAppBrandRedPacketBrandMerchantBatchRequest()
-                {
-                    TransferDetailList = new List<Models.CreateFundAppBrandRedPacketBrandMerchantBatchRequest.Types.TransferDetail>()
-                    {
-                        new Models.CreateFundAppBrandRedPacketBrandMerchantBatchRequest.Types.TransferDetail()
-                        {
-                            UserName = MOCK_PLAIN_STR
-                        }
-                    }
-                };
-            }
-
-            static void AssertMocks(Models.CreateFundAppBrandRedPacketBrandMerchantBatchRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.TransferDetailList![0].UserName!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.TransferDetailList![0].UserName!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateFundAppBrandRedPacketBrandMerchantBatchAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateFundAppBrandRedPacketBrandMerchantBatchAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /inspolicymgr/deduct/policies）")]
-        public async Task TestEncryptRequestSensitiveProperty_CreateInsurancePolicyManagerDeductPolicyRequest()
-        {
-            static Models.CreateInsurancePolicyManagerDeductPolicyRequest GenerateMockRequestModel()
-            {
-                return new Models.CreateInsurancePolicyManagerDeductPolicyRequest()
-                {
-                    InsuredNameList = new List<string>() { MOCK_PLAIN_STR }
-                };
-            }
-
-            static void AssertMocks(Models.CreateInsurancePolicyManagerDeductPolicyRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.InsuredNameList![0]);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.InsuredNameList![0]));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = cipher => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateInsurancePolicyManagerDeductPolicyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = cipher => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateInsurancePolicyManagerDeductPolicyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[PATCH] /inspolicymgr/deduct/policies/{out_insurance_no}）")]
-        public async Task TestEncryptRequestSensitiveProperty_UpdateInsurancePolicyManagerDeductPolicyRequest()
-        {
-            static Models.UpdateInsurancePolicyManagerDeductPolicyRequest GenerateMockRequestModel()
-            {
-                return new Models.UpdateInsurancePolicyManagerDeductPolicyRequest()
-                {
-                    OutInsuranceNumber = "TEST",
-                    InsuredNameList = new List<string>() { MOCK_PLAIN_STR }
-                };
-            }
-
-            static void AssertMocks(Models.UpdateInsurancePolicyManagerDeductPolicyRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.InsuredNameList![0]);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.InsuredNameList![0]));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = cipher => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteUpdateInsurancePolicyManagerDeductPolicyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = cipher => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteUpdateInsurancePolicyManagerDeductPolicyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /inspolicymgr/user-pay/policies）")]
-        public async Task TestEncryptRequestSensitiveProperty_CreateInsurancePolicyManagerUserPayPolicyRequest()
-        {
-            static Models.CreateInsurancePolicyManagerUserPayPolicyRequest GenerateMockRequestModel()
-            {
-                return new Models.CreateInsurancePolicyManagerUserPayPolicyRequest()
-                {
-                    InsuredNameList = new List<string>() { MOCK_PLAIN_STR }
-                };
-            }
-
-            static void AssertMocks(Models.CreateInsurancePolicyManagerUserPayPolicyRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.InsuredNameList![0]);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.InsuredNameList![0]));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = cipher => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateInsurancePolicyManagerUserPayPolicyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = cipher => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateInsurancePolicyManagerUserPayPolicyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[PATCH] /inspolicymgr/user-pay/policies/{out_insurance_no}）")]
-        public async Task TestEncryptRequestSensitiveProperty_UpdateInsurancePolicyManagerUserPayPolicyRequest()
-        {
-            static Models.UpdateInsurancePolicyManagerUserPayPolicyRequest GenerateMockRequestModel()
-            {
-                return new Models.UpdateInsurancePolicyManagerUserPayPolicyRequest()
-                {
-                    OutInsuranceNumber = "TEST",
-                    InsuredNameList = new List<string>() { MOCK_PLAIN_STR }
-                };
-            }
-
-            static void AssertMocks(Models.UpdateInsurancePolicyManagerUserPayPolicyRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.InsuredNameList![0]);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.InsuredNameList![0]));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = cipher => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteUpdateInsurancePolicyManagerUserPayPolicyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = cipher => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteUpdateInsurancePolicyManagerUserPayPolicyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /marketing/membercard-open/cards/{card_id}/phone-membercard/import）")]
-        public async Task TestEncryptRequestSensitiveProperty_ImportMarketingMemberCardOpenCardPhoneRequest()
-        {
-            static Models.ImportMarketingMemberCardOpenCardPhoneRequest GenerateMockRequestModel()
-            {
-                return new Models.ImportMarketingMemberCardOpenCardPhoneRequest()
-                {
-                    CardId = "TEST",
-                    MobileNumber = MOCK_PLAIN_STR
-                };
-            }
-
-            static void AssertMocks(Models.ImportMarketingMemberCardOpenCardPhoneRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.MobileNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.MobileNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteImportMarketingMemberCardOpenCardPhoneAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteImportMarketingMemberCardOpenCardPhoneAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /marketing/shopping-receipt/shoppingreceipts）")]
-        public async Task TestEncryptRequestSensitiveProperty_UploadMarketingShoppingReceiptRequest()
-        {
-            static Models.UploadMarketingShoppingReceiptRequest GenerateMockRequestModel()
-            {
-                return new Models.UploadMarketingShoppingReceiptRequest()
-                {
-                    MerchantContactInformation = new Models.UploadMarketingShoppingReceiptRequest.Types.MerchantContactInformation()
-                    {
-                        ConsultationPhoneNumber = MOCK_PLAIN_STR
-                    }
-                };
-            }
-
-            static void AssertMocks(Models.UploadMarketingShoppingReceiptRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.MerchantContactInformation!.ConsultationPhoneNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.MerchantContactInformation!.ConsultationPhoneNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteUploadMarketingShoppingReceiptAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteUploadMarketingShoppingReceiptAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /mch_operate/risk/withdrawl-apply）")]
-        public async Task TestEncryptRequestSensitiveProperty_CreateMerchantOperateRiskWithdrawlApplyRequest()
-        {
-            static Models.CreateMerchantOperateRiskWithdrawlApplyRequest GenerateMockRequestModel()
-            {
-                return new Models.CreateMerchantOperateRiskWithdrawlApplyRequest()
-                {
-                    Payee = new Models.CreateMerchantOperateRiskWithdrawlApplyRequest.Types.Payee()
-                    {
-                        BankAccount = new Models.CreateMerchantOperateRiskWithdrawlApplyRequest.Types.Payee.Types.BankAccount()
-                        {
-                            AccountName = MOCK_PLAIN_STR,
-                            AccountNumber = MOCK_PLAIN_STR
-                        },
-                        Identity = new Models.CreateMerchantOperateRiskWithdrawlApplyRequest.Types.Payee.Types.Identity()
-                        {
-                            IdName = MOCK_PLAIN_STR,
-                            IdNumber = MOCK_PLAIN_STR,
-                        }
-                    }
-                };
-            }
-
-            static void AssertMocks(Models.CreateMerchantOperateRiskWithdrawlApplyRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Payee!.BankAccount!.AccountName);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Payee!.BankAccount!.AccountNumber);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Payee!.Identity!.IdName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Payee!.Identity!.IdNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Payee!.BankAccount!.AccountName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Payee!.BankAccount!.AccountNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Payee!.Identity!.IdName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Payee!.Identity!.IdNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateMerchantOperateRiskWithdrawlApplyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateMerchantOperateRiskWithdrawlApplyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /mchalterapply/mchcontactalterapplyment）")]
-        public async Task TestEncryptRequestSensitiveProperty_CreateMerchantAlterApplyMerchantContactAlterApplymentRequest()
-        {
-            static Models.CreateMerchantAlterApplyMerchantContactAlterApplymentRequest GenerateMockRequestModel()
-            {
-                return new Models.CreateMerchantAlterApplyMerchantContactAlterApplymentRequest()
-                {
-                    Contact = new Models.CreateMerchantAlterApplyMerchantContactAlterApplymentRequest.Types.Contact()
-                    {
-                        ContactName = MOCK_PLAIN_STR,
-                        IdNumber = MOCK_PLAIN_STR,
-                        MobileNumber = MOCK_PLAIN_STR
-                    }
-                };
-            }
-
-            static void AssertMocks(Models.CreateMerchantAlterApplyMerchantContactAlterApplymentRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Contact!.ContactName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Contact!.IdNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Contact!.MobileNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Contact!.ContactName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Contact!.IdNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Contact!.MobileNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateMerchantAlterApplyMerchantContactAlterApplymentAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateMerchantAlterApplyMerchantContactAlterApplymentAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-        }
-
-        [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /mchalterapply/mchsubjectalterapplyment）")]
-        public async Task TestEncryptRequestSensitiveProperty_CreateMerchantAlterApplyMerchantSubjectAlterApplymentRequest()
-        {
-            static Models.CreateMerchantAlterApplyMerchantSubjectAlterApplymentRequest GenerateMockRequestModel()
-            {
-                return new Models.CreateMerchantAlterApplyMerchantSubjectAlterApplymentRequest()
-                {
-                    LegalPerson = new Models.CreateMerchantAlterApplyMerchantSubjectAlterApplymentRequest.Types.LegalPerson()
-                    {
-                        IdName = MOCK_PLAIN_STR,
-                        IdNumber = MOCK_PLAIN_STR,
-                        IdAddress = MOCK_PLAIN_STR
-                    },
-                    UBOList = new List<Models.CreateMerchantAlterApplyMerchantSubjectAlterApplymentRequest.Types.UBO>()
-                    {
-                        new Models.CreateMerchantAlterApplyMerchantSubjectAlterApplymentRequest.Types.UBO()
-                        {
-                            IdName = MOCK_PLAIN_STR,
-                            IdNumber = MOCK_PLAIN_STR,
-                            IdAddress = MOCK_PLAIN_STR
-                        }
-                    }
-                };
-            }
-
-            static void AssertMocks(Models.CreateMerchantAlterApplyMerchantSubjectAlterApplymentRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.LegalPerson!.IdName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.LegalPerson!.IdNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.LegalPerson!.IdAddress!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.UBOList![0].IdName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.UBOList![0].IdNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.UBOList![0].IdAddress!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.LegalPerson!.IdName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.LegalPerson!.IdNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.LegalPerson!.IdAddress!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UBOList![0].IdName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UBOList![0].IdNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UBOList![0].IdAddress!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateMerchantAlterApplyMerchantSubjectAlterApplymentAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateMerchantAlterApplyMerchantSubjectAlterApplymentAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /med-ins/orders）")]
         public async Task TestEncryptRequestSensitiveProperty_CreateMedicalInsuranceOrderRequest()
         {
-            static Models.CreateMedicalInsuranceOrderRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.CreateMedicalInsuranceOrderRequest()
-                {
-                    Payer = new Models.CreateMedicalInsuranceOrderRequest.Types.Payer()
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreateMedicalInsuranceOrderAsync,
+                    static () => new Models.CreateMedicalInsuranceOrderRequest()
                     {
-                        Name = MOCK_PLAIN_STR,
-                        IdDigest = MOCK_PLAIN_STR
+                        Payer = new Models.CreateMedicalInsuranceOrderRequest.Types.Payer()
+                        {
+                            Name = MOCK_PLAIN_STR,
+                            IdDigest = MOCK_PLAIN_STR
+                        },
+                        Relative = new Models.CreateMedicalInsuranceOrderRequest.Types.Relative()
+                        {
+                            Name = MOCK_PLAIN_STR,
+                            IdDigest = MOCK_PLAIN_STR
+                        }
                     },
-                    Relative = new Models.CreateMedicalInsuranceOrderRequest.Types.Relative()
-                    {
-                        Name = MOCK_PLAIN_STR,
-                        IdDigest = MOCK_PLAIN_STR
-                    }
-                };
+                    static (request) => request.Payer!.Name!,
+                    static (request) => request.Payer!.IdDigest!,
+                    static (request) => request.Relative!.Name!,
+                    static (request) => request.Relative!.IdDigest!
+                );
             }
-
-            static void AssertMocks(Models.CreateMedicalInsuranceOrderRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Payer!.Name);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Payer!.IdDigest!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Relative!.Name);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Relative!.IdDigest!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Payer!.Name!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Payer!.IdDigest!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Relative!.Name!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Relative!.IdDigest!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateMedicalInsuranceOrderAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateMedicalInsuranceOrderAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /merchant-risk-manage/report-trade-union-information）")]
         public async Task TestEncryptRequestSensitiveProperty_CreateMerchantRiskManageTradeUnionInformationReportRequest()
         {
-            static Models.CreateMerchantRiskManageTradeUnionInformationReportRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.CreateMerchantRiskManageTradeUnionInformationReportRequest()
-                {
-                    PhoneNumber = MOCK_PLAIN_STR,
-                    IdCardNumber = MOCK_PLAIN_STR
-                };
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteCreateMerchantRiskManageTradeUnionInformationReportAsync,
+                    static () => new Models.CreateMerchantRiskManageTradeUnionInformationReportRequest()
+                    {
+                        PhoneNumber = MOCK_PLAIN_STR,
+                        IdCardNumber = MOCK_PLAIN_STR
+                    },
+                    static (request) => request.PhoneNumber!,
+                    static (request) => request.IdCardNumber!
+                );
             }
-
-            static void AssertMocks(Models.CreateMerchantRiskManageTradeUnionInformationReportRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.PhoneNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.IdCardNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.PhoneNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.IdCardNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateMerchantRiskManageTradeUnionInformationReportAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateMerchantRiskManageTradeUnionInformationReportAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /multiuse/users/{openid}/coupons）")]
         public async Task TestEncryptRequestSensitiveProperty_SendMultiuseUserCouponRequest()
         {
-            static Models.SendMultiuseUserCouponRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.SendMultiuseUserCouponRequest()
-                {
-                    OpenId = "TEST",
-                    UserName = MOCK_PLAIN_STR,
-                    IdCardNumber = MOCK_PLAIN_STR
-                };
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteSendMultiuseUserCouponAsync,
+                    static () => new Models.SendMultiuseUserCouponRequest()
+                    {
+                        OpenId = "TEST",
+                        UserName = MOCK_PLAIN_STR,
+                        IdCardNumber = MOCK_PLAIN_STR
+                    },
+                    static (request) => request.UserName!,
+                    static (request) => request.IdCardNumber!
+                );
             }
-
-            static void AssertMocks(Models.SendMultiuseUserCouponRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.UserName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.IdCardNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UserName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.IdCardNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteSendMultiuseUserCouponAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteSendMultiuseUserCouponAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /new-tax-control-fapiao/fapiao-applications）")]
         public async Task TestEncryptRequestSensitiveProperty_CreateNewTaxControlFapiaoApplicationRequest()
         {
-            static Models.CreateNewTaxControlFapiaoApplicationRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.CreateNewTaxControlFapiaoApplicationRequest()
-                {
-                    Buyer = new Models.CreateNewTaxControlFapiaoApplicationRequest.Types.Buyer()
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreateNewTaxControlFapiaoApplicationAsync,
+                    static () => new Models.CreateNewTaxControlFapiaoApplicationRequest()
                     {
-                        UserMobileNumber = MOCK_PLAIN_STR,
-                        UserEmail = MOCK_PLAIN_STR
-                    }
-                };
+                        Buyer = new Models.CreateNewTaxControlFapiaoApplicationRequest.Types.Buyer()
+                        {
+                            UserMobileNumber = MOCK_PLAIN_STR,
+                            UserEmail = MOCK_PLAIN_STR
+                        }
+                    },
+                    static (request) => request.Buyer!.UserMobileNumber!,
+                    static (request) => request.Buyer!.UserEmail!
+                );
             }
-
-            static void AssertMocks(Models.CreateNewTaxControlFapiaoApplicationRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Buyer!.UserMobileNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Buyer!.UserEmail!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Buyer!.UserMobileNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Buyer!.UserEmail!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateNewTaxControlFapiaoApplicationAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateNewTaxControlFapiaoApplicationAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /new-tax-control-fapiao/fapiao-applications/{fapiao_apply_id}/insert-cards）")]
         public async Task TestEncryptRequestSensitiveProperty_CreateNewTaxControlFapiaoApplicationCardRequest()
         {
-            static Models.CreateNewTaxControlFapiaoApplicationCardRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.CreateNewTaxControlFapiaoApplicationCardRequest()
-                {
-                    FapiaoApplyId = "TEST",
-                    Buyer = new Models.CreateNewTaxControlFapiaoApplicationCardRequest.Types.Buyer()
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreateNewTaxControlFapiaoApplicationCardAsync,
+                    static () => new Models.CreateNewTaxControlFapiaoApplicationCardRequest()
                     {
-                        UserMobileNumber = MOCK_PLAIN_STR,
-                        UserEmail = MOCK_PLAIN_STR
-                    }
-                };
+                        FapiaoApplyId = "TEST",
+                        Buyer = new Models.CreateNewTaxControlFapiaoApplicationCardRequest.Types.Buyer()
+                        {
+                            UserMobileNumber = MOCK_PLAIN_STR,
+                            UserEmail = MOCK_PLAIN_STR
+                        }
+                    },
+                    static (request) => request.Buyer!.UserMobileNumber!,
+                    static (request) => request.Buyer!.UserEmail!
+                );
             }
-
-            static void AssertMocks(Models.CreateNewTaxControlFapiaoApplicationCardRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Buyer!.UserMobileNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Buyer!.UserEmail!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Buyer!.UserMobileNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Buyer!.UserEmail!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateNewTaxControlFapiaoApplicationCardAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateNewTaxControlFapiaoApplicationCardAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /new-tax-control-fapiao/fapiao-applications/issue-general）")]
         public async Task TestEncryptRequestSensitiveProperty_CreateNewTaxControlFapiaoApplicationIssueGeneralRequest()
         {
-            static Models.CreateNewTaxControlFapiaoApplicationIssueGeneralRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.CreateNewTaxControlFapiaoApplicationIssueGeneralRequest()
-                {
-                    Buyer = new Models.CreateNewTaxControlFapiaoApplicationIssueGeneralRequest.Types.Buyer()
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreateNewTaxControlFapiaoApplicationIssueGeneralAsync,
+                    static () => new Models.CreateNewTaxControlFapiaoApplicationIssueGeneralRequest()
                     {
-                        UserMobileNumber = MOCK_PLAIN_STR,
-                        UserEmail = MOCK_PLAIN_STR
-                    }
-                };
+                        Buyer = new Models.CreateNewTaxControlFapiaoApplicationIssueGeneralRequest.Types.Buyer()
+                        {
+                            UserMobileNumber = MOCK_PLAIN_STR,
+                            UserEmail = MOCK_PLAIN_STR
+                        }
+                    },
+                    static (request) => request.Buyer!.UserMobileNumber!,
+                    static (request) => request.Buyer!.UserEmail!
+                );
             }
-
-            static void AssertMocks(Models.CreateNewTaxControlFapiaoApplicationIssueGeneralRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Buyer!.UserMobileNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Buyer!.UserEmail!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Buyer!.UserMobileNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Buyer!.UserEmail!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateNewTaxControlFapiaoApplicationIssueGeneralAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateNewTaxControlFapiaoApplicationIssueGeneralAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /new-tax-control-fapiao/fapiao-applications/issue-passenger-transport）")]
         public async Task TestEncryptRequestSensitiveProperty_CreateNewTaxControlFapiaoApplicationIssuePassengerTransportRequest()
         {
-            static Models.CreateNewTaxControlFapiaoApplicationIssuePassengerTransportRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.CreateNewTaxControlFapiaoApplicationIssuePassengerTransportRequest()
-                {
-                    Buyer = new Models.CreateNewTaxControlFapiaoApplicationIssuePassengerTransportRequest.Types.Buyer()
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreateNewTaxControlFapiaoApplicationIssuePassengerTransportAsync,
+                    static () => new Models.CreateNewTaxControlFapiaoApplicationIssuePassengerTransportRequest()
                     {
-                        UserMobileNumber = MOCK_PLAIN_STR,
-                        UserEmail = MOCK_PLAIN_STR
-                    },
-                    FapiaoInfo = new Models.CreateNewTaxControlFapiaoApplicationIssuePassengerTransportRequest.Types.FapiaoInfo()
-                    {
-                        ItemList = new List<Models.CreateNewTaxControlFapiaoApplicationIssuePassengerTransportRequest.Types.FapiaoInfo.Types.Item>()
+                        Buyer = new Models.CreateNewTaxControlFapiaoApplicationIssuePassengerTransportRequest.Types.Buyer()
                         {
-                            new Models.CreateNewTaxControlFapiaoApplicationIssuePassengerTransportRequest.Types.FapiaoInfo.Types.Item()
+                            UserMobileNumber = MOCK_PLAIN_STR,
+                            UserEmail = MOCK_PLAIN_STR
+                        },
+                        FapiaoInfo = new Models.CreateNewTaxControlFapiaoApplicationIssuePassengerTransportRequest.Types.FapiaoInfo()
+                        {
+                            ItemList = new List<Models.CreateNewTaxControlFapiaoApplicationIssuePassengerTransportRequest.Types.FapiaoInfo.Types.Item>()
                             {
-                                PassengerInformation = new Models.CreateNewTaxControlFapiaoApplicationIssuePassengerTransportRequest.Types.FapiaoInfo.Types.Item.Types.PassengerInformation()
+                                new Models.CreateNewTaxControlFapiaoApplicationIssuePassengerTransportRequest.Types.FapiaoInfo.Types.Item()
                                 {
-                                    CertificateNumber = MOCK_PLAIN_STR,
+                                    PassengerInformation = new Models.CreateNewTaxControlFapiaoApplicationIssuePassengerTransportRequest.Types.FapiaoInfo.Types.Item.Types.PassengerInformation()
+                                    {
+                                        CertificateNumber = MOCK_PLAIN_STR,
+                                    }
                                 }
                             }
                         }
-                    }
-                };
+                    },
+                    static (request) => request.Buyer!.UserMobileNumber!,
+                    static (request) => request.Buyer!.UserEmail!,
+                    static (request) => request.FapiaoInfo!.ItemList![0].PassengerInformation!.CertificateNumber!
+                );
             }
-
-            static void AssertMocks(Models.CreateNewTaxControlFapiaoApplicationIssuePassengerTransportRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Buyer!.UserMobileNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Buyer!.UserEmail!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.FapiaoInfo!.ItemList![0].PassengerInformation!.CertificateNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Buyer!.UserMobileNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Buyer!.UserEmail!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.FapiaoInfo!.ItemList![0].PassengerInformation!.CertificateNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateNewTaxControlFapiaoApplicationIssuePassengerTransportAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateNewTaxControlFapiaoApplicationIssuePassengerTransportAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /new-tax-control-fapiao/fapiao-applications/issue-refined-oil）")]
         public async Task TestEncryptRequestSensitiveProperty_CreateNewTaxControlFapiaoApplicationIssueRefinedOilRequest()
         {
-            static Models.CreateNewTaxControlFapiaoApplicationIssueRefinedOilRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.CreateNewTaxControlFapiaoApplicationIssueRefinedOilRequest()
-                {
-                    Buyer = new Models.CreateNewTaxControlFapiaoApplicationIssueRefinedOilRequest.Types.Buyer()
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreateNewTaxControlFapiaoApplicationIssueRefinedOilAsync,
+                    static () => new Models.CreateNewTaxControlFapiaoApplicationIssueRefinedOilRequest()
                     {
-                        UserMobileNumber = MOCK_PLAIN_STR,
-                        UserEmail = MOCK_PLAIN_STR
-                    }
-                };
+                        Buyer = new Models.CreateNewTaxControlFapiaoApplicationIssueRefinedOilRequest.Types.Buyer()
+                        {
+                            UserMobileNumber = MOCK_PLAIN_STR,
+                            UserEmail = MOCK_PLAIN_STR
+                        }
+                    },
+                    static (request) => request.Buyer!.UserMobileNumber!,
+                    static (request) => request.Buyer!.UserEmail!
+                );
             }
-
-            static void AssertMocks(Models.CreateNewTaxControlFapiaoApplicationIssueRefinedOilRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Buyer!.UserMobileNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Buyer!.UserEmail!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Buyer!.UserMobileNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Buyer!.UserEmail!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateNewTaxControlFapiaoApplicationIssueRefinedOilAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateNewTaxControlFapiaoApplicationIssueRefinedOilAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /new-tax-control-fapiao/fapiao-applications/real-estate-leasing）")]
         public async Task TestEncryptRequestSensitiveProperty_CreateNewTaxControlFapiaoApplicationRealEstateLeasingRequest()
         {
-            static Models.CreateNewTaxControlFapiaoApplicationRealEstateLeasingRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.CreateNewTaxControlFapiaoApplicationRealEstateLeasingRequest()
-                {
-                    Buyer = new Models.CreateNewTaxControlFapiaoApplicationRealEstateLeasingRequest.Types.Buyer()
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreateNewTaxControlFapiaoApplicationRealEstateLeasingAsync,
+                    static () => new Models.CreateNewTaxControlFapiaoApplicationRealEstateLeasingRequest()
                     {
-                        UserMobileNumber = MOCK_PLAIN_STR,
-                        UserEmail = MOCK_PLAIN_STR
-                    },
-                    FapiaoInfo = new Models.CreateNewTaxControlFapiaoApplicationRealEstateLeasingRequest.Types.FapiaoInfo()
-                    {
-                        ItemList = new List<Models.CreateNewTaxControlFapiaoApplicationRealEstateLeasingRequest.Types.FapiaoInfo.Types.Item>()
+                        Buyer = new Models.CreateNewTaxControlFapiaoApplicationRealEstateLeasingRequest.Types.Buyer()
                         {
-                            new Models.CreateNewTaxControlFapiaoApplicationRealEstateLeasingRequest.Types.FapiaoInfo.Types.Item()
+                            UserMobileNumber = MOCK_PLAIN_STR,
+                            UserEmail = MOCK_PLAIN_STR
+                        },
+                        FapiaoInfo = new Models.CreateNewTaxControlFapiaoApplicationRealEstateLeasingRequest.Types.FapiaoInfo()
+                        {
+                            ItemList = new List<Models.CreateNewTaxControlFapiaoApplicationRealEstateLeasingRequest.Types.FapiaoInfo.Types.Item>()
                             {
-                                RealEstateLeasingInformation = new Models.CreateNewTaxControlFapiaoApplicationRealEstateLeasingRequest.Types.FapiaoInfo.Types.Item.Types.RealEstateLeasingInformation()
+                                new Models.CreateNewTaxControlFapiaoApplicationRealEstateLeasingRequest.Types.FapiaoInfo.Types.Item()
                                 {
-                                    CertificateNumber = MOCK_PLAIN_STR,
+                                    RealEstateLeasingInformation = new Models.CreateNewTaxControlFapiaoApplicationRealEstateLeasingRequest.Types.FapiaoInfo.Types.Item.Types.RealEstateLeasingInformation()
+                                    {
+                                        CertificateNumber = MOCK_PLAIN_STR,
+                                    }
                                 }
                             }
                         }
-                    }
-                };
+                    },
+                    static (request) => request.Buyer!.UserMobileNumber!,
+                    static (request) => request.Buyer!.UserEmail!,
+                    static (request) => request.FapiaoInfo!.ItemList![0].RealEstateLeasingInformation!.CertificateNumber!
+                );
             }
-
-            static void AssertMocks(Models.CreateNewTaxControlFapiaoApplicationRealEstateLeasingRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Buyer!.UserMobileNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Buyer!.UserEmail!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.FapiaoInfo!.ItemList![0].RealEstateLeasingInformation!.CertificateNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Buyer!.UserMobileNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Buyer!.UserEmail!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.FapiaoInfo!.ItemList![0].RealEstateLeasingInformation!.CertificateNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateNewTaxControlFapiaoApplicationRealEstateLeasingAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateNewTaxControlFapiaoApplicationRealEstateLeasingAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /new-tax-control-fapiao/fapiaomerchant/getspinviteurl）")]
         public async Task TestEncryptRequestSensitiveProperty_GetNewTaxControlFapiaoMerchantServicePartnerInviteUrlRequest()
         {
-            static Models.GetNewTaxControlFapiaoMerchantServicePartnerInviteUrlRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.GetNewTaxControlFapiaoMerchantServicePartnerInviteUrlRequest()
-                {
-                    OperateUser = MOCK_PLAIN_STR
-                };
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteGetNewTaxControlFapiaoMerchantServicePartnerInviteUrlAsync,
+                    static () => new Models.GetNewTaxControlFapiaoMerchantServicePartnerInviteUrlRequest()
+                    {
+                        OperateUser = MOCK_PLAIN_STR
+                    },
+                    static (request) => request.OperateUser!
+                );
             }
-
-            static void AssertMocks(Models.GetNewTaxControlFapiaoMerchantServicePartnerInviteUrlRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.OperateUser!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.OperateUser!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteGetNewTaxControlFapiaoMerchantServicePartnerInviteUrlAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteGetNewTaxControlFapiaoMerchantServicePartnerInviteUrlAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /papay/insurance-sign/contracts/pre-entrust-sign/h5）")]
         public async Task TestEncryptRequestSensitiveProperty_PresignPAPayInsuranceSignContractEntrustH5Request()
         {
-            static Models.PresignPAPayInsuranceSignContractEntrustH5Request GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.PresignPAPayInsuranceSignContractEntrustH5Request()
-                {
-                    RealIdentity = new Models.PresignPAPayInsuranceSignContractEntrustH5Request.Types.RealIdentity()
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecutePresignPAPayInsuranceSignContractEntrustH5Async,
+                    static () => new Models.PresignPAPayInsuranceSignContractEntrustH5Request()
                     {
-                        RealName = MOCK_PLAIN_STR,
-                        IdCardNumber = MOCK_PLAIN_STR
-                    }
-                };
+                        RealIdentity = new Models.PresignPAPayInsuranceSignContractEntrustH5Request.Types.RealIdentity()
+                        {
+                            RealName = MOCK_PLAIN_STR,
+                            IdCardNumber = MOCK_PLAIN_STR
+                        }
+                    },
+                    static (request) => request.RealIdentity!.RealName!,
+                    static (request) => request.RealIdentity!.IdCardNumber!
+                );
             }
-
-            static void AssertMocks(Models.PresignPAPayInsuranceSignContractEntrustH5Request request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.RealIdentity!.RealName);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.RealIdentity!.IdCardNumber);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.RealIdentity!.RealName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.RealIdentity!.IdCardNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecutePresignPAPayInsuranceSignContractEntrustH5Async(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecutePresignPAPayInsuranceSignContractEntrustH5Async(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /papay/insurance-sign/contracts/pre-entrust-sign/jsapi）")]
         public async Task TestEncryptRequestSensitiveProperty_PresignPAPayInsuranceSignContractEntrustJsapiRequest()
         {
-            static Models.PresignPAPayInsuranceSignContractEntrustJsapiRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.PresignPAPayInsuranceSignContractEntrustJsapiRequest()
-                {
-                    RealIdentity = new Models.PresignPAPayInsuranceSignContractEntrustJsapiRequest.Types.RealIdentity()
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecutePresignPAPayInsuranceSignContractEntrustJsapiAsync,
+                    static () => new Models.PresignPAPayInsuranceSignContractEntrustJsapiRequest()
                     {
-                        RealName = MOCK_PLAIN_STR,
-                        IdCardNumber = MOCK_PLAIN_STR
-                    }
-                };
+                        RealIdentity = new Models.PresignPAPayInsuranceSignContractEntrustJsapiRequest.Types.RealIdentity()
+                        {
+                            RealName = MOCK_PLAIN_STR,
+                            IdCardNumber = MOCK_PLAIN_STR
+                        }
+                    },
+                    static (request) => request.RealIdentity!.RealName!,
+                    static (request) => request.RealIdentity!.IdCardNumber!
+                );
             }
-
-            static void AssertMocks(Models.PresignPAPayInsuranceSignContractEntrustJsapiRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.RealIdentity!.RealName);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.RealIdentity!.IdCardNumber);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.RealIdentity!.RealName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.RealIdentity!.IdCardNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecutePresignPAPayInsuranceSignContractEntrustJsapiAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecutePresignPAPayInsuranceSignContractEntrustJsapiAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /papay/insurance-sign/contracts/pre-entrust-sign/mini-program）")]
         public async Task TestEncryptRequestSensitiveProperty_PresignPAPayInsuranceSignContractEntrustMiniProgramRequest()
         {
-            static Models.PresignPAPayInsuranceSignContractEntrustMiniProgramRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.PresignPAPayInsuranceSignContractEntrustMiniProgramRequest()
-                {
-                    RealIdentity = new Models.PresignPAPayInsuranceSignContractEntrustMiniProgramRequest.Types.RealIdentity()
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecutePresignPAPayInsuranceSignContractEntrustMiniProgramAsync,
+                    static () => new Models.PresignPAPayInsuranceSignContractEntrustMiniProgramRequest()
                     {
-                        RealName = MOCK_PLAIN_STR,
-                        IdCardNumber = MOCK_PLAIN_STR
-                    }
-                };
+                        RealIdentity = new Models.PresignPAPayInsuranceSignContractEntrustMiniProgramRequest.Types.RealIdentity()
+                        {
+                            RealName = MOCK_PLAIN_STR,
+                            IdCardNumber = MOCK_PLAIN_STR
+                        }
+                    },
+                    static (request) => request.RealIdentity!.RealName!,
+                    static (request) => request.RealIdentity!.IdCardNumber!
+                );
             }
-
-            static void AssertMocks(Models.PresignPAPayInsuranceSignContractEntrustMiniProgramRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.RealIdentity!.RealName);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.RealIdentity!.IdCardNumber);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.RealIdentity!.RealName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.RealIdentity!.IdCardNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecutePresignPAPayInsuranceSignContractEntrustMiniProgramAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecutePresignPAPayInsuranceSignContractEntrustMiniProgramAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /partner-transfer/batches）")]
         public async Task TestEncryptRequestSensitiveProperty_CreatePartnerTransferBatchRequest()
         {
-            static Models.CreatePartnerTransferBatchRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.CreatePartnerTransferBatchRequest()
-                {
-                    TransferDetailList = new List<Models.CreatePartnerTransferBatchRequest.Types.TransferDetail>()
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteCreatePartnerTransferBatchAsync,
+                    static () => new Models.CreatePartnerTransferBatchRequest()
                     {
-                        new Models.CreatePartnerTransferBatchRequest.Types.TransferDetail()
+                        TransferDetailList = new List<Models.CreatePartnerTransferBatchRequest.Types.TransferDetail>()
                         {
-                            UserName = MOCK_PLAIN_STR,
-                            UserIdCardNumber = MOCK_PLAIN_STR
+                            new Models.CreatePartnerTransferBatchRequest.Types.TransferDetail()
+                            {
+                                UserName = MOCK_PLAIN_STR,
+                                UserIdCardNumber = MOCK_PLAIN_STR
+                            }
                         }
-                    }
-                };
+                    },
+                    static (request) => request.TransferDetailList![0].UserName!,
+                    static (request) => request.TransferDetailList![0].UserIdCardNumber!
+                );
             }
-
-            static void AssertMocks(Models.CreatePartnerTransferBatchRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.TransferDetailList![0].UserName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.TransferDetailList![0].UserIdCardNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.TransferDetailList![0].UserName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.TransferDetailList![0].UserIdCardNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreatePartnerTransferBatchAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreatePartnerTransferBatchAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /pay/partner/transactions/app）")]
         public async Task TestEncryptRequestSensitiveProperty_CreatePayPartnerTransactionAppRequest()
         {
-            static Models.CreatePayPartnerTransactionAppRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.CreatePayPartnerTransactionAppRequest()
-                {
-                    Payer = new Models.CreatePayPartnerTransactionAppRequest.Types.Payer()
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteCreatePayPartnerTransactionAppAsync,
+                    static () => new Models.CreatePayPartnerTransactionAppRequest()
                     {
-                        Identity = new Models.CreatePayPartnerTransactionAppRequest.Types.Payer.Types.Identity()
+                        Payer = new Models.CreatePayPartnerTransactionAppRequest.Types.Payer()
                         {
-                            IdName = MOCK_PLAIN_STR,
-                            IdNumber = MOCK_PLAIN_STR
+                            Identity = new Models.CreatePayPartnerTransactionAppRequest.Types.Payer.Types.Identity()
+                            {
+                                IdName = MOCK_PLAIN_STR,
+                                IdNumber = MOCK_PLAIN_STR
+                            }
                         }
-                    }
-                };
+                    },
+                    static (request) => request.Payer!.Identity!.IdName!,
+                    static (request) => request.Payer!.Identity!.IdNumber!
+                );
             }
-
-            static void AssertMocks(Models.CreatePayPartnerTransactionAppRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Payer!.Identity!.IdName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Payer!.Identity!.IdNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Payer!.Identity!.IdName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Payer!.Identity!.IdNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreatePayPartnerTransactionAppAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreatePayPartnerTransactionAppAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /pay/partner/transactions/h5）")]
         public async Task TestEncryptRequestSensitiveProperty_CreatePayPartnerTransactionH5Request()
         {
-            static Models.CreatePayPartnerTransactionH5Request GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.CreatePayPartnerTransactionH5Request()
-                {
-                    Payer = new Models.CreatePayPartnerTransactionH5Request.Types.Payer()
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteCreatePayPartnerTransactionH5Async,
+                    static () => new Models.CreatePayPartnerTransactionH5Request()
                     {
-                        Identity = new Models.CreatePayPartnerTransactionH5Request.Types.Payer.Types.Identity()
+                        Payer = new Models.CreatePayPartnerTransactionH5Request.Types.Payer()
                         {
-                            IdName = MOCK_PLAIN_STR,
-                            IdNumber = MOCK_PLAIN_STR
+                            Identity = new Models.CreatePayPartnerTransactionH5Request.Types.Payer.Types.Identity()
+                            {
+                                IdName = MOCK_PLAIN_STR,
+                                IdNumber = MOCK_PLAIN_STR
+                            }
                         }
-                    }
-                };
+                    },
+                    static (request) => request.Payer!.Identity!.IdName!,
+                    static (request) => request.Payer!.Identity!.IdNumber!
+                );
             }
-
-            static void AssertMocks(Models.CreatePayPartnerTransactionH5Request request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Payer!.Identity!.IdName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Payer!.Identity!.IdNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Payer!.Identity!.IdName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Payer!.Identity!.IdNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreatePayPartnerTransactionH5Async(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreatePayPartnerTransactionH5Async(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /pay/partner/transactions/jsapi）")]
         public async Task TestEncryptRequestSensitiveProperty_CreatePayPartnerTransactionJsapiRequest()
         {
-            static Models.CreatePayPartnerTransactionJsapiRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.CreatePayPartnerTransactionJsapiRequest()
-                {
-                    Payer = new Models.CreatePayPartnerTransactionJsapiRequest.Types.Payer()
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteCreatePayPartnerTransactionJsapiAsync,
+                    static () => new Models.CreatePayPartnerTransactionJsapiRequest()
                     {
-                        Identity = new Models.CreatePayPartnerTransactionJsapiRequest.Types.Payer.Types.Identity()
+                        Payer = new Models.CreatePayPartnerTransactionJsapiRequest.Types.Payer()
                         {
-                            IdName = MOCK_PLAIN_STR,
-                            IdNumber = MOCK_PLAIN_STR
+                            Identity = new Models.CreatePayPartnerTransactionJsapiRequest.Types.Payer.Types.Identity()
+                            {
+                                IdName = MOCK_PLAIN_STR,
+                                IdNumber = MOCK_PLAIN_STR
+                            }
                         }
-                    }
-                };
+                    },
+                    static (request) => request.Payer!.Identity!.IdName!,
+                    static (request) => request.Payer!.Identity!.IdNumber!
+                );
             }
-
-            static void AssertMocks(Models.CreatePayPartnerTransactionJsapiRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Payer!.Identity!.IdName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Payer!.Identity!.IdNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Payer!.Identity!.IdName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Payer!.Identity!.IdNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreatePayPartnerTransactionJsapiAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreatePayPartnerTransactionJsapiAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /pay/partner/transactions/native）")]
         public async Task TestEncryptRequestSensitiveProperty_CreatePayPartnerTransactionNativeRequest()
         {
-            static Models.CreatePayPartnerTransactionNativeRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.CreatePayPartnerTransactionNativeRequest()
-                {
-                    Payer = new Models.CreatePayPartnerTransactionNativeRequest.Types.Payer()
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteCreatePayPartnerTransactionNativeAsync,
+                    static () => new Models.CreatePayPartnerTransactionNativeRequest()
                     {
-                        Identity = new Models.CreatePayPartnerTransactionNativeRequest.Types.Payer.Types.Identity()
+                        Payer = new Models.CreatePayPartnerTransactionNativeRequest.Types.Payer()
                         {
-                            IdName = MOCK_PLAIN_STR,
-                            IdNumber = MOCK_PLAIN_STR
+                            Identity = new Models.CreatePayPartnerTransactionNativeRequest.Types.Payer.Types.Identity()
+                            {
+                                IdName = MOCK_PLAIN_STR,
+                                IdNumber = MOCK_PLAIN_STR
+                            }
                         }
-                    }
-                };
+                    },
+                    static (request) => request.Payer!.Identity!.IdName!,
+                    static (request) => request.Payer!.Identity!.IdNumber!
+                );
             }
-
-            static void AssertMocks(Models.CreatePayPartnerTransactionNativeRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Payer!.Identity!.IdName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Payer!.Identity!.IdNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Payer!.Identity!.IdName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Payer!.Identity!.IdNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreatePayPartnerTransactionNativeAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreatePayPartnerTransactionNativeAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /pay/transactions/app）")]
         public async Task TestEncryptRequestSensitiveProperty_CreatePayTransactionAppRequest()
         {
-            static Models.CreatePayTransactionAppRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.CreatePayTransactionAppRequest()
-                {
-                    Payer = new Models.CreatePayTransactionAppRequest.Types.Payer()
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreatePayTransactionAppAsync,
+                    static () => new Models.CreatePayTransactionAppRequest()
                     {
-                        Identity = new Models.CreatePayTransactionAppRequest.Types.Payer.Types.Identity()
+                        Payer = new Models.CreatePayTransactionAppRequest.Types.Payer()
                         {
-                            IdName = MOCK_PLAIN_STR,
-                            IdNumber = MOCK_PLAIN_STR
+                            Identity = new Models.CreatePayTransactionAppRequest.Types.Payer.Types.Identity()
+                            {
+                                IdName = MOCK_PLAIN_STR,
+                                IdNumber = MOCK_PLAIN_STR
+                            }
                         }
-                    }
-                };
+                    },
+                    static (request) => request.Payer!.Identity!.IdName!,
+                    static (request) => request.Payer!.Identity!.IdNumber!
+                );
             }
-
-            static void AssertMocks(Models.CreatePayTransactionAppRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Payer!.Identity!.IdName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Payer!.Identity!.IdNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Payer!.Identity!.IdName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Payer!.Identity!.IdNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreatePayTransactionAppAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreatePayTransactionAppAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /pay/transactions/h5）")]
         public async Task TestEncryptRequestSensitiveProperty_CreatePayTransactionH5Request()
         {
-            static Models.CreatePayTransactionH5Request GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.CreatePayTransactionH5Request()
-                {
-                    Payer = new Models.CreatePayTransactionH5Request.Types.Payer()
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreatePayTransactionH5Async,
+                    static () => new Models.CreatePayTransactionH5Request()
                     {
-                        Identity = new Models.CreatePayTransactionH5Request.Types.Payer.Types.Identity()
+                        Payer = new Models.CreatePayTransactionH5Request.Types.Payer()
                         {
-                            IdName = MOCK_PLAIN_STR,
-                            IdNumber = MOCK_PLAIN_STR
+                            Identity = new Models.CreatePayTransactionH5Request.Types.Payer.Types.Identity()
+                            {
+                                IdName = MOCK_PLAIN_STR,
+                                IdNumber = MOCK_PLAIN_STR
+                            }
                         }
-                    }
-                };
+                    },
+                    static (request) => request.Payer!.Identity!.IdName!,
+                    static (request) => request.Payer!.Identity!.IdNumber!
+                );
             }
-
-            static void AssertMocks(Models.CreatePayTransactionH5Request request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Payer!.Identity!.IdName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Payer!.Identity!.IdNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Payer!.Identity!.IdName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Payer!.Identity!.IdNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreatePayTransactionH5Async(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreatePayTransactionH5Async(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /pay/transactions/jsapi）")]
         public async Task TestEncryptRequestSensitiveProperty_CreatePayTransactionJsapiRequest()
         {
-            static Models.CreatePayTransactionJsapiRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.CreatePayTransactionJsapiRequest()
-                {
-                    Payer = new Models.CreatePayTransactionJsapiRequest.Types.Payer()
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreatePayTransactionJsapiAsync,
+                    static () => new Models.CreatePayTransactionJsapiRequest()
                     {
-                        Identity = new Models.CreatePayTransactionJsapiRequest.Types.Payer.Types.Identity()
+                        Payer = new Models.CreatePayTransactionJsapiRequest.Types.Payer()
                         {
-                            IdName = MOCK_PLAIN_STR,
-                            IdNumber = MOCK_PLAIN_STR
+                            Identity = new Models.CreatePayTransactionJsapiRequest.Types.Payer.Types.Identity()
+                            {
+                                IdName = MOCK_PLAIN_STR,
+                                IdNumber = MOCK_PLAIN_STR
+                            }
                         }
-                    }
-                };
+                    },
+                    static (request) => request.Payer!.Identity!.IdName!,
+                    static (request) => request.Payer!.Identity!.IdNumber!
+                );
             }
-
-            static void AssertMocks(Models.CreatePayTransactionJsapiRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Payer!.Identity!.IdName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Payer!.Identity!.IdNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Payer!.Identity!.IdName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Payer!.Identity!.IdNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreatePayTransactionJsapiAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreatePayTransactionJsapiAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /pay/transactions/native）")]
         public async Task TestEncryptRequestSensitiveProperty_CreatePayTransactionNativeRequest()
         {
-            static Models.CreatePayTransactionNativeRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.CreatePayTransactionNativeRequest()
-                {
-                    Payer = new Models.CreatePayTransactionNativeRequest.Types.Payer()
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreatePayTransactionNativeAsync,
+                    static () => new Models.CreatePayTransactionNativeRequest()
                     {
-                        Identity = new Models.CreatePayTransactionNativeRequest.Types.Payer.Types.Identity()
+                        Payer = new Models.CreatePayTransactionNativeRequest.Types.Payer()
                         {
-                            IdName = MOCK_PLAIN_STR,
-                            IdNumber = MOCK_PLAIN_STR
+                            Identity = new Models.CreatePayTransactionNativeRequest.Types.Payer.Types.Identity()
+                            {
+                                IdName = MOCK_PLAIN_STR,
+                                IdNumber = MOCK_PLAIN_STR
+                            }
                         }
-                    }
-                };
+                    },
+                    static (request) => request.Payer!.Identity!.IdName!,
+                    static (request) => request.Payer!.Identity!.IdNumber!
+                );
             }
-
-            static void AssertMocks(Models.CreatePayTransactionNativeRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Payer!.Identity!.IdName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Payer!.Identity!.IdNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Payer!.Identity!.IdName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Payer!.Identity!.IdNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreatePayTransactionNativeAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreatePayTransactionNativeAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /payroll-card/authentications/pre-order-with-auth）")]
         public async Task TestEncryptRequestSensitiveProperty_PreorderPayrollCardAuthenticationRequest()
         {
-            static Models.PreorderPayrollCardAuthenticationRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.PreorderPayrollCardAuthenticationRequest()
-                {
-                    UserName = MOCK_PLAIN_STR,
-                    IdCardNumber = MOCK_PLAIN_STR
-                };
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecutePreorderPayrollCardAuthenticationAsync,
+                    static () => new Models.PreorderPayrollCardAuthenticationRequest()
+                    {
+                        UserName = MOCK_PLAIN_STR,
+                        IdCardNumber = MOCK_PLAIN_STR
+                    },
+                    static (request) => request.UserName!,
+                    static (request) => request.IdCardNumber!
+                );
             }
-
-            static void AssertMocks(Models.PreorderPayrollCardAuthenticationRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.UserName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.IdCardNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UserName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.IdCardNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecutePreorderPayrollCardAuthenticationAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecutePreorderPayrollCardAuthenticationAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /payroll-card/tokens）")]
         public async Task TestEncryptRequestSensitiveProperty_CreatePayrollCardTokenRequest()
         {
-            static Models.CreatePayrollCardTokenRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.CreatePayrollCardTokenRequest()
-                {
-                    UserName = MOCK_PLAIN_STR,
-                    IdCardNumber = MOCK_PLAIN_STR
-                };
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreatePayrollCardTokenAsync,
+                    static () => new Models.CreatePayrollCardTokenRequest()
+                    {
+                        UserName = MOCK_PLAIN_STR,
+                        IdCardNumber = MOCK_PLAIN_STR
+                    },
+                    static (request) => request.UserName!,
+                    static (request) => request.IdCardNumber!
+                );
             }
-
-            static void AssertMocks(Models.CreatePayrollCardTokenRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.UserName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.IdCardNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UserName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.IdCardNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreatePayrollCardTokenAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreatePayrollCardTokenAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /payroll-card/wesure/token-validations）")]
         public async Task TestEncryptRequestSensitiveProperty_GetPayrollCardWesureTokenValidationRequest()
         {
-            static Models.GetPayrollCardWesureTokenValidationRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.GetPayrollCardWesureTokenValidationRequest()
-                {
-                    UserName = MOCK_PLAIN_STR,
-                    IdCardNumber = MOCK_PLAIN_STR
-                };
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteGetPayrollCardWesureTokenValidationAsync,
+                    static () => new Models.GetPayrollCardWesureTokenValidationRequest()
+                    {
+                        UserName = MOCK_PLAIN_STR,
+                        IdCardNumber = MOCK_PLAIN_STR
+                    },
+                    static (request) => request.UserName!,
+                    static (request) => request.IdCardNumber!
+                );
             }
-
-            static void AssertMocks(Models.GetPayrollCardWesureTokenValidationRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.UserName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.IdCardNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UserName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.IdCardNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteGetPayrollCardWesureTokenValidationAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteGetPayrollCardWesureTokenValidationAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /platsolution/insurance/mch-transfer/reservation/apply）")]
         public async Task TestEncryptRequestSensitiveProperty_ApplyPlatformSolutionInsuranceMerchantTransferReservationRequest()
         {
-            static Models.ApplyPlatformSolutionInsuranceMerchantTransferReservationRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.ApplyPlatformSolutionInsuranceMerchantTransferReservationRequest()
-                {
-                    UserName = MOCK_PLAIN_STR
-                };
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteApplyPlatformSolutionInsuranceMerchantTransferReservationAsync,
+                    static () => new Models.ApplyPlatformSolutionInsuranceMerchantTransferReservationRequest()
+                    {
+                        UserName = MOCK_PLAIN_STR
+                    },
+                    static (request) => request.UserName!
+                );
             }
-
-            static void AssertMocks(Models.ApplyPlatformSolutionInsuranceMerchantTransferReservationRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.UserName!);
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteApplyPlatformSolutionInsuranceMerchantTransferReservationAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteApplyPlatformSolutionInsuranceMerchantTransferReservationAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /profitsharing/orders）")]
         public async Task TestEncryptRequestSensitiveProperty_CreateProfitSharingOrderRequest()
         {
-            static Models.CreateProfitSharingOrderRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.CreateProfitSharingOrderRequest()
-                {
-                    ReceiverList = new List<Models.CreateProfitSharingOrderRequest.Types.Receiver>()
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreateProfitSharingOrderAsync,
+                    static () => new Models.CreateProfitSharingOrderRequest()
                     {
-                        new Models.CreateProfitSharingOrderRequest.Types.Receiver()
+                        ReceiverList = new List<Models.CreateProfitSharingOrderRequest.Types.Receiver>()
                         {
-                            Name = MOCK_PLAIN_STR
+                            new Models.CreateProfitSharingOrderRequest.Types.Receiver()
+                            {
+                                Name = MOCK_PLAIN_STR
+                            }
                         }
-                    }
-                };
+                    },
+                    static (request) => request.ReceiverList![0].Name!
+                );
             }
-
-            static void AssertMocks(Models.CreateProfitSharingOrderRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.ReceiverList![0].Name!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.ReceiverList![0].Name!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateProfitSharingOrderAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateProfitSharingOrderAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /profitsharing/receivers/add）")]
         public async Task TestEncryptRequestSensitiveProperty_AddProfitSharingReceiverRequest()
         {
-            static Models.AddProfitSharingReceiverRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.AddProfitSharingReceiverRequest()
-                {
-                    Name = MOCK_PLAIN_STR
-                };
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteAddProfitSharingReceiverAsync,
+                    static () => new Models.AddProfitSharingReceiverRequest()
+                    {
+                        Name = MOCK_PLAIN_STR
+                    },
+                    static (request) => request.Name!
+                );
             }
-
-            static void AssertMocks(Models.AddProfitSharingReceiverRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Name!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Name!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteAddProfitSharingReceiverAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteAddProfitSharingReceiverAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /realname/verify）")]
         public async Task TestEncryptRequestSensitiveProperty_GetRealNameVerificationRequest()
         {
-            static Models.GetRealNameVerificationRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.GetRealNameVerificationRequest()
-                {
-                    CredentialId = MOCK_PLAIN_STR,
-                    CredentialName = MOCK_PLAIN_STR
-                };
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteGetRealNameVerificationAsync,
+                    static () => new Models.GetRealNameVerificationRequest()
+                    {
+                        CredentialId = MOCK_PLAIN_STR,
+                        CredentialName = MOCK_PLAIN_STR
+                    },
+                    static (request) => request.CredentialId!,
+                    static (request) => request.CredentialName!
+                );
             }
-
-            static void AssertMocks(Models.GetRealNameVerificationRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.CredentialId);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.CredentialName);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.CredentialId!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.CredentialName!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteGetRealNameVerificationAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteGetRealNameVerificationAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /refund/domestic/refunds/{refund_id}/apply-abnormal-refund）")]
         public async Task TestEncryptRequestSensitiveProperty_CreateRefundDomesticAbnormalRefundApply()
         {
-            static Models.CreateRefundDomesticAbnormalRefundApplyRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.CreateRefundDomesticAbnormalRefundApplyRequest()
-                {
-                    RefundId = "TEST",
-                    BankAccountNumber = MOCK_PLAIN_STR,
-                    RealName = MOCK_PLAIN_STR
-                };
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreateRefundDomesticAbnormalRefundApplyAsync,
+                    static () => new Models.CreateRefundDomesticAbnormalRefundApplyRequest()
+                    {
+                        RefundId = "TEST",
+                        BankAccountNumber = MOCK_PLAIN_STR,
+                        RealName = MOCK_PLAIN_STR
+                    },
+                    static (request) => request.BankAccountNumber!,
+                    static (request) => request.RealName!
+                );
             }
-
-            static void AssertMocks(Models.CreateRefundDomesticAbnormalRefundApplyRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.BankAccountNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.RealName!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.BankAccountNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.RealName!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateRefundDomesticAbnormalRefundApplyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateRefundDomesticAbnormalRefundApplyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /security/echo）")]
         public async Task TestEncryptRequestSensitiveProperty_CreateSecurityEchoRequest()
         {
-            static Models.CreateSecurityEchoRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.CreateSecurityEchoRequest()
-                {
-                    EncryptedEchoMessage = MOCK_PLAIN_STR
-                };
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreateSecurityEchoAsync,
+                    static () => new Models.CreateSecurityEchoRequest()
+                    {
+                        EncryptedEchoMessage = MOCK_PLAIN_STR
+                    },
+                    static (request) => request.EncryptedEchoMessage!
+                );
             }
-
-            static void AssertMocks(Models.CreateSecurityEchoRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.EncryptedEchoMessage!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.EncryptedEchoMessage!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateSecurityEchoAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateSecurityEchoAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /smartguide/guides）")]
         public async Task TestEncryptRequestSensitiveProperty_CreateSmartGuideRequest()
         {
-            static Models.CreateSmartGuideRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.CreateSmartGuideRequest()
-                {
-                    UserName = MOCK_PLAIN_STR,
-                    UserMobileNumber = MOCK_PLAIN_STR
-                };
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreateSmartGuideAsync,
+                    static () => new Models.CreateSmartGuideRequest()
+                    {
+                        UserName = MOCK_PLAIN_STR,
+                        UserMobileNumber = MOCK_PLAIN_STR
+                    },
+                    static (request) => request.UserName!,
+                    static (request) => request.UserMobileNumber!
+                );
             }
-
-            static void AssertMocks(Models.CreateSmartGuideRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.UserName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.UserMobileNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UserName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UserMobileNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateSmartGuideAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateSmartGuideAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[GET] /smartguide/guides）")]
         public async Task TestEncryptRequestSensitiveProperty_QuerySmartGuidesRequest()
         {
-            static Models.QuerySmartGuidesRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.QuerySmartGuidesRequest()
-                {
-                    UserMobileNumber = MOCK_PLAIN_STR
-                };
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteQuerySmartGuidesAsync,
+                    static () => new Models.QuerySmartGuidesRequest()
+                    {
+                        UserMobileNumber = MOCK_PLAIN_STR
+                    },
+                    static (request) => request.UserMobileNumber!
+                );
             }
-
-            static void AssertMocks(Models.QuerySmartGuidesRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.UserMobileNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UserMobileNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteQuerySmartGuidesAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteQuerySmartGuidesAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[PATCH] /smartguide/guides/{guide_id}）")]
         public async Task TestEncryptRequestSensitiveProperty_UpdateSmartGuideRequest()
         {
-            static Models.UpdateSmartGuideRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.UpdateSmartGuideRequest()
-                {
-                    GuideId = "TEST",
-                    UserName = MOCK_PLAIN_STR,
-                    UserMobileNumber = MOCK_PLAIN_STR
-                };
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteUpdateSmartGuideAsync,
+                    static () => new Models.UpdateSmartGuideRequest()
+                    {
+                        GuideId = "TEST",
+                        UserName = MOCK_PLAIN_STR,
+                        UserMobileNumber = MOCK_PLAIN_STR
+                    },
+                    static (request) => request.UserName!,
+                    static (request) => request.UserMobileNumber!
+                );
             }
-
-            static void AssertMocks(Models.UpdateSmartGuideRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.UserName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.UserMobileNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UserName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.UserMobileNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteUpdateSmartGuideAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteUpdateSmartGuideAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /taxi-invoice/driver/update-driver）")]
         public async Task TestEncryptRequestSensitiveProperty_UpdateTaxiInvoiceDriverRequest()
         {
-            static Models.UpdateTaxiInvoiceDriverRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.UpdateTaxiInvoiceDriverRequest()
-                {
-                    DriverName = MOCK_PLAIN_STR,
-                    DriverIdCardNumber = MOCK_PLAIN_STR
-                };
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteUpdateTaxiInvoiceDriverAsync,
+                    static () => new Models.UpdateTaxiInvoiceDriverRequest()
+                    {
+                        DriverName = MOCK_PLAIN_STR,
+                        DriverIdCardNumber = MOCK_PLAIN_STR
+                    },
+                    static (request) => request.DriverName!,
+                    static (request) => request.DriverIdCardNumber!
+                );
             }
-
-            static void AssertMocks(Models.UpdateTaxiInvoiceDriverRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.DriverName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.DriverIdCardNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.DriverName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.DriverIdCardNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteUpdateTaxiInvoiceDriverAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteUpdateTaxiInvoiceDriverAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /transfer/batches）")]
         public async Task TestEncryptRequestSensitiveProperty_CreateTransferBatchRequest()
         {
-            static Models.CreateTransferBatchRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.CreateTransferBatchRequest()
-                {
-                    TransferDetailList = new List<Models.CreateTransferBatchRequest.Types.TransferDetail>()
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreateTransferBatchAsync,
+                    static () => new Models.CreateTransferBatchRequest()
                     {
-                        new Models.CreateTransferBatchRequest.Types.TransferDetail()
+                        TransferDetailList = new List<Models.CreateTransferBatchRequest.Types.TransferDetail>()
                         {
-                            UserName = MOCK_PLAIN_STR,
-                            UserIdCardNumber = MOCK_PLAIN_STR
+                            new Models.CreateTransferBatchRequest.Types.TransferDetail()
+                            {
+                                UserName = MOCK_PLAIN_STR,
+                                UserIdCardNumber = MOCK_PLAIN_STR
+                            }
                         }
-                    }
-                };
+                    },
+                    static (request) => request.TransferDetailList![0].UserName!,
+                    static (request) => request.TransferDetailList![0].UserIdCardNumber!
+                );
             }
-
-            static void AssertMocks(Models.CreateTransferBatchRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.TransferDetailList![0].UserName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.TransferDetailList![0].UserIdCardNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.TransferDetailList![0].UserName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.TransferDetailList![0].UserIdCardNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateTransferBatchAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteCreateTransferBatchAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /vehicle/etc/preopen）")]
         public async Task TestEncryptRequestSensitiveProperty_PreopenVehicleETCRequest()
         {
-            static Models.PreopenVehicleETCRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA, TestEncrptionSM2 })
             {
-                return new Models.PreopenVehicleETCRequest()
-                {
-                    Identify = new Models.PreopenVehicleETCRequest.Types.Identify()
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayClientExecuteExtensions.ExecutePreopenVehicleETCAsync,
+                    static () => new Models.PreopenVehicleETCRequest()
                     {
-                        RealName = MOCK_PLAIN_STR,
-                        CredentialNumber = MOCK_PLAIN_STR
+                        Identify = new Models.PreopenVehicleETCRequest.Types.Identify()
+                        {
+                            RealName = MOCK_PLAIN_STR,
+                            CredentialNumber = MOCK_PLAIN_STR
+                        },
+                        BankCardNumber = MOCK_PLAIN_STR
                     },
-                    BankCardNumber = MOCK_PLAIN_STR
-                };
+                    static (request) => request.Identify!.RealName!,
+                    static (request) => request.Identify!.CredentialNumber!,
+                    static (request) => request.BankCardNumber!
+                );
             }
-
-            static void AssertMocks(Models.PreopenVehicleETCRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Identify!.RealName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Identify!.CredentialNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.BankCardNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Identify!.RealName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Identify!.CredentialNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.BankCardNumber!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecutePreopenVehicleETCAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.SM2Utility.Decrypt(SM2_PRIVATE_KEY, (EncodedString)cipher)!;
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecutePreopenVehicleETCAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
     }
 

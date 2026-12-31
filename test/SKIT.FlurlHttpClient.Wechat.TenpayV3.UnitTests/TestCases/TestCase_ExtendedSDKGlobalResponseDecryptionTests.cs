@@ -17,47 +17,70 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
         private const string MOCK_CERT_SN = "f2122a10319b84c2adbf83330411d7b3";
         private const string MOCK_PLAIN_STR = "U0tJVC5GbHVybEh0dHBDbGllbnQuV2VjaGF0LlRlbnBheVYz";
 
+        private static readonly (string Name, Func<bool, string?, WechatTenpayGlobalClient> ClientFactory, Func<string, string> Encryptor) TestDecryptionRSA =
+            ("RSA", CreateMockClient, plain => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain, Utilities.RSAUtility.PADDING_MODE_PKCS1)!);
+
+        private static async Task TestResponseDecryptionAsync<TRequest, TResponse>(
+            (string Name, Func<bool, string?, WechatTenpayGlobalClient> ClientFactory, Func<string, string> Encryptor) decryption,
+            Func<WechatTenpayGlobalClient, TRequest, CancellationToken, Task<TResponse>> executorFn,
+            Func<TRequest> requestModelMockFn,
+            Func<Func<string, string>, TResponse> responseModelMockFn,
+            params Func<TResponse, string?>[] responsePropertyGetterFns)
+            where TRequest : WechatTenpayGlobalRequest
+            where TResponse : WechatTenpayGlobalResponse
+        {
+            Assert.NotNull(requestModelMockFn);
+            Assert.NotNull(responseModelMockFn);
+            Assert.NotEmpty(responsePropertyGetterFns);
+
+            foreach (bool autoDecrypt in new[] { false, true })
+            {
+                var mockRequest = requestModelMockFn();
+                var mockResponse = responseModelMockFn(decryption.Encryptor);
+
+                using var client = decryption.ClientFactory(autoDecrypt, autoDecrypt ? JsonSerializer.Serialize(mockResponse) : null);
+                var response = autoDecrypt
+                    ? await executorFn(client, mockRequest, CompactTestContext.Current.CancellationToken)
+                    : mockResponse;
+                var responseAccessor = _UnsafeAccessor.VisitCommonResponse(response);
+                responseAccessor.RawStatus = (int)HttpStatusCode.OK;
+
+                if (!autoDecrypt)
+                    client.DecryptResponseSensitiveProperty(response);
+
+                foreach (var getterFn in responsePropertyGetterFns)
+                {
+                    Assert.Equal(MOCK_PLAIN_STR, getterFn(response));
+                }
+            }
+        }
+
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /merchants/{sub_mchid}）")]
         public async Task TestDecryptResponseSensitiveProperty_GetHKSubMerchantResponse()
         {
-            static GetSubMerchantResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA })
             {
-                return SetMockResponseRawStatusAsOk(new GetSubMerchantResponse()
-                {
-                    Contact = new GetSubMerchantResponse.Types.Contact
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayGlobalClientExecutePartnerExtensions.ExecuteGetSubMerchantAsync,
+                    static () => new GetSubMerchantRequest()
                     {
-                        ContactName = encryptor.Invoke(MOCK_PLAIN_STR),
-                        MobileNumber = encryptor.Invoke(MOCK_PLAIN_STR),
-                        Email = encryptor.Invoke(MOCK_PLAIN_STR)
-                    }
-                });
+                        SubMerchantId = "TEST"
+                    },
+                    static (encryptor) => new GetSubMerchantResponse()
+                    {
+                        Contact = new GetSubMerchantResponse.Types.Contact
+                        {
+                            ContactName = encryptor.Invoke(MOCK_PLAIN_STR),
+                            MobileNumber = encryptor.Invoke(MOCK_PLAIN_STR),
+                            Email = encryptor.Invoke(MOCK_PLAIN_STR)
+                        }
+                    },
+                    static (response) => response.Contact!.ContactName!,
+                    static (response) => response.Contact!.MobileNumber!,
+                    static (response) => response.Contact!.Email!
+                );
             }
-
-            static void AssertMocks(GetSubMerchantResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.Contact!.ContactName!);
-                Assert.Equal(MOCK_PLAIN_STR, response.Contact!.MobileNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, response.Contact!.Email!);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain, Utilities.RSAUtility.PADDING_MODE_PKCS1)!;
-
-                using (var client = CreateMockClient(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClient(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new GetSubMerchantRequest() { SubMerchantId = "TEST" };
-                    var response = await client.ExecuteGetSubMerchantAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
     }
 
@@ -106,13 +129,6 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 AutoDecryptResponseSensitiveProperty = autoDecrypt
             }, new MockHttpClient(mockResponseContent));
             return client;
-        }
-
-        private static T SetMockResponseRawStatusAsOk<T>(T response) where T : WechatTenpayResponse
-        {
-            var accessor = _UnsafeAccessor.VisitCommonResponse(response);
-            accessor.RawStatus = (int)HttpStatusCode.OK;
-            return response;
         }
     }
 }

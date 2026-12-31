@@ -15,92 +15,79 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
         private const string MOCK_CERT_SN = "f2122a10319b84c2adbf83330411d7b3";
         private const string MOCK_PLAIN_STR = "U0tJVC5GbHVybEh0dHBDbGllbnQuV2VjaGF0LlRlbnBheVYz";
 
+        private static readonly (string Name, Func<bool, WechatTenpayGlobalClient> ClientFactory, Func<string, string> Decryptor) TestEncrptionRSA =
+            ("RSA", CreateMockClient, cipher => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher, Utilities.RSAUtility.PADDING_MODE_PKCS1)!);
+
+        private static async Task TestRequestEncryptionAsync<TRequest>(
+            (string Name, Func<bool, WechatTenpayGlobalClient> ClientFactory, Func<string, string> Decryptor) encryption,
+            Func<WechatTenpayGlobalClient, TRequest, CancellationToken, Task> executorFn,
+            Func<TRequest> requestModelMockFn,
+            params Func<TRequest, string>[] requestProperyGetterFns)
+            where TRequest : WechatTenpayGlobalRequest
+        {
+            Assert.NotNull(requestModelMockFn);
+            Assert.NotEmpty(requestProperyGetterFns);
+
+            foreach (bool autoEncrypt in new[] { false, true })
+            {
+                using var client = encryption.ClientFactory(autoEncrypt);
+                var request = requestModelMockFn();
+                if (autoEncrypt)
+                    await executorFn(client, request, CompactTestContext.Current.CancellationToken);
+                else
+                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
+
+                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
+                foreach (var getterFn in requestProperyGetterFns)
+                {
+                    string? cipherStr = getterFn(request);
+                    Assert.NotEqual(MOCK_PLAIN_STR, cipherStr);
+                    Assert.Equal(MOCK_PLAIN_STR, encryption.Decryptor(cipherStr));
+                }
+            }
+        }
+
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /customs/verify-certificate）")]
         public async Task TestEncryptRequestSensitiveProperty_VerifyCustomsCertificateRequest()
         {
-            static VerifyCustomsCertificateRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA })
             {
-                return new VerifyCustomsCertificateRequest()
-                {
-                    CertificateId = MOCK_PLAIN_STR,
-                    CertificateName = MOCK_PLAIN_STR
-                };
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayGlobalClientExecuteExtensions.ExecuteVerifyCustomsCertificateAsync,
+                    static () => new VerifyCustomsCertificateRequest()
+                    {
+                        CertificateId = MOCK_PLAIN_STR,
+                        CertificateName = MOCK_PLAIN_STR
+                    },
+                    static (request) => request.CertificateId!,
+                    static (request) => request.CertificateName!
+                );
             }
-
-            static void AssertMocks(VerifyCustomsCertificateRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.CertificateId!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.CertificateName!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.CertificateId!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.CertificateName!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher, Utilities.RSAUtility.PADDING_MODE_PKCS1)!;
-
-                using (var client = CreateMockClient(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClient(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteVerifyCustomsCertificateAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：加密请求中的敏感数据（[POST] /merchants）")]
         public async Task TestEncryptRequestSensitiveProperty_AddSubMerchantRequest()
         {
-            static AddSubMerchantRequest GenerateMockRequestModel()
+            foreach (var encrption in new[] { TestEncrptionRSA })
             {
-                return new AddSubMerchantRequest()
-                {
-                    Contact = new AddSubMerchantRequest.Types.Contact()
+                await TestRequestEncryptionAsync(
+                    encrption,
+                    WechatTenpayGlobalClientExecutePartnerExtensions.ExecuteAddSubMerchantAsync,
+                    static () => new AddSubMerchantRequest()
                     {
-                        ContactName = MOCK_PLAIN_STR,
-                        MobileNumber = MOCK_PLAIN_STR,
-                        Email = MOCK_PLAIN_STR
-                    }
-                };
+                        Contact = new AddSubMerchantRequest.Types.Contact()
+                        {
+                            ContactName = MOCK_PLAIN_STR,
+                            MobileNumber = MOCK_PLAIN_STR,
+                            Email = MOCK_PLAIN_STR
+                        }
+                    },
+                    static (request) => request.Contact!.ContactName!,
+                    static (request) => request.Contact!.MobileNumber!,
+                    static (request) => request.Contact!.Email!
+                );
             }
-
-            static void AssertMocks(AddSubMerchantRequest request, Func<string, string> decryptor)
-            {
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Contact!.ContactName!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Contact!.MobileNumber!);
-                Assert.NotEqual(MOCK_PLAIN_STR, request.Contact!.Email!);
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Contact!.ContactName!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Contact!.MobileNumber!));
-                Assert.Equal(MOCK_PLAIN_STR, decryptor.Invoke(request.Contact!.Email!));
-                Assert.Equal(MOCK_CERT_SN, request.WechatpaySerialNumber!, ignoreCase: true);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> decryptor = (cipher) => Utilities.RSAUtility.DecryptWithECB(RSA_PRIVATE_KEY, (EncodedString)cipher, Utilities.RSAUtility.PADDING_MODE_PKCS1)!;
-
-                using (var client = CreateMockClient(autoEncrypt: false))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.EncryptRequestSensitivePropertyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-
-                using (var client = CreateMockClient(autoEncrypt: true))
-                {
-                    var request = GenerateMockRequestModel();
-                    await client.ExecuteAddSubMerchantAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(request, decryptor);
-                }
-            });
         }
     }
 

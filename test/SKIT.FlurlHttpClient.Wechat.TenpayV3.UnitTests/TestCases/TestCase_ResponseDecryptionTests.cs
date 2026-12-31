@@ -17,1755 +17,749 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
         private const string MOCK_CERT_SN = "f2122a10319b84c2adbf83330411d7b3";
         private const string MOCK_PLAIN_STR = "U0tJVC5GbHVybEh0dHBDbGllbnQuV2VjaGF0LlRlbnBheVYz";
 
+        private static readonly (string Name, Func<bool, string?, WechatTenpayClient> ClientFactory, Func<string, string> Encryptor) TestDecryptionRSA =
+            ("RSA", CreateMockClientUseRSA, plain => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!);
+        private static readonly (string Name, Func<bool, string?, WechatTenpayClient> ClientFactory, Func<string, string> Encryptor) TestDecryptionSM2 =
+            ("SM2", CreateMockClientUseSM2, plain => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!);
+
+        private static async Task TestResponseDecryptionAsync<TRequest, TResponse>(
+            (string Name, Func<bool, string?, WechatTenpayClient> ClientFactory, Func<string, string> Encryptor) decryption,
+            Func<WechatTenpayClient, TRequest, CancellationToken, Task<TResponse>> executorFn,
+            Func<TRequest> requestModelMockFn,
+            Func<Func<string, string>, TResponse> responseModelMockFn,
+            params Func<TResponse, string?>[] responsePropertyGetterFns)
+            where TRequest : WechatTenpayRequest
+            where TResponse : WechatTenpayResponse
+        {
+            Assert.NotNull(requestModelMockFn);
+            Assert.NotNull(responseModelMockFn);
+            Assert.NotEmpty(responsePropertyGetterFns);
+
+            foreach (bool autoDecrypt in new[] { false, true })
+            {
+                var mockRequest = requestModelMockFn();
+                var mockResponse = responseModelMockFn(decryption.Encryptor);
+
+                using var client = decryption.ClientFactory(autoDecrypt, autoDecrypt ? JsonSerializer.Serialize(mockResponse) : null);
+                var response = autoDecrypt
+                    ? await executorFn(client, mockRequest, CompactTestContext.Current.CancellationToken)
+                    : mockResponse;
+                var responseAccessor = _UnsafeAccessor.VisitCommonResponse(response);
+                responseAccessor.RawStatus = (int)HttpStatusCode.OK;
+
+                if (!autoDecrypt)
+                    client.DecryptResponseSensitiveProperty(response);
+
+                foreach (var getterFn in responsePropertyGetterFns)
+                {
+                    Assert.Equal(MOCK_PLAIN_STR, getterFn(response));
+                }
+            }
+        }
+
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /bill/sub-merchant-fundflowbill）")]
         public async Task TestDecryptResponseSensitiveProperty_GetBillSubMerchantFundflowBillResponse()
         {
-            static Models.GetBillSubMerchantFundflowBillResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.GetBillSubMerchantFundflowBillResponse()
-                {
-                    BillList = new List<Models.GetBillSubMerchantFundflowBillResponse.Types.Bill>()
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecuteExtensions.ExecuteGetBillSubMerchantFundflowBillAsync,
+                    static () => new Models.GetBillSubMerchantFundflowBillRequest(),
+                    static (encryptor) => new Models.GetBillSubMerchantFundflowBillResponse()
                     {
-                        new Models.GetBillSubMerchantFundflowBillResponse.Types.Bill()
+                        BillList = new List<Models.GetBillSubMerchantFundflowBillResponse.Types.Bill>()
                         {
-                            EncryptKey = encryptor.Invoke(MOCK_PLAIN_STR)
+                            new Models.GetBillSubMerchantFundflowBillResponse.Types.Bill()
+                            {
+                                EncryptKey = encryptor.Invoke(MOCK_PLAIN_STR)
+                            }
                         }
-                    }
-                });
+                    },
+                    static (response) => response.BillList![0].EncryptKey!
+                );
             }
-
-            static void AssertMocks(Models.GetBillSubMerchantFundflowBillResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.BillList![0].EncryptKey!);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetBillSubMerchantFundflowBillRequest();
-                    var response = await client.ExecuteGetBillSubMerchantFundflowBillAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetBillSubMerchantFundflowBillRequest();
-                    var response = await client.ExecuteGetBillSubMerchantFundflowBillAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /brand/partner/card-member/user-cards）")]
         public async Task TestDecryptResponseSensitiveProperty_QueryBrandPartnerCardMemberUserCardsResponse()
         {
-            static Models.QueryBrandPartnerCardMemberUserCardsResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.QueryBrandPartnerCardMemberUserCardsResponse()
-                {
-                    UserCardList = new List<Models.QueryBrandPartnerCardMemberUserCardsResponse.Types.UserCard>()
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteQueryBrandPartnerCardMemberUserCardsAsync,
+                    static () => new Models.QueryBrandPartnerCardMemberUserCardsRequest(),
+                    static (encryptor) => new Models.QueryBrandPartnerCardMemberUserCardsResponse()
                     {
-                        new Models.QueryBrandPartnerCardMemberUserCardsResponse.Types.UserCard()
+                        UserCardList = new List<Models.QueryBrandPartnerCardMemberUserCardsResponse.Types.UserCard>()
                         {
-                            MobileNumber = encryptor.Invoke(MOCK_PLAIN_STR),
-                            UserInfo = new Models.QueryBrandPartnerCardMemberUserCardsResponse.Types.UserCard.Types.UserInfo()
+                            new Models.QueryBrandPartnerCardMemberUserCardsResponse.Types.UserCard()
                             {
-                                CommonFieldList = new List<Models.QueryBrandPartnerCardMemberUserCardsResponse.Types.UserCard.Types.UserInfo.Types.CommonField>()
+                                MobileNumber = encryptor.Invoke(MOCK_PLAIN_STR),
+                                UserInfo = new Models.QueryBrandPartnerCardMemberUserCardsResponse.Types.UserCard.Types.UserInfo()
                                 {
-                                    new Models.QueryBrandPartnerCardMemberUserCardsResponse.Types.UserCard.Types.UserInfo.Types.CommonField()
+                                    CommonFieldList = new List<Models.QueryBrandPartnerCardMemberUserCardsResponse.Types.UserCard.Types.UserInfo.Types.CommonField>()
                                     {
-                                        Value = encryptor.Invoke(MOCK_PLAIN_STR)
-                                    }
-                                },
-                                CustomFieldList = new List<Models.QueryBrandPartnerCardMemberUserCardsResponse.Types.UserCard.Types.UserInfo.Types.CustomField>()
-                                {
-                                    new Models.QueryBrandPartnerCardMemberUserCardsResponse.Types.UserCard.Types.UserInfo.Types.CustomField()
+                                        new Models.QueryBrandPartnerCardMemberUserCardsResponse.Types.UserCard.Types.UserInfo.Types.CommonField()
+                                        {
+                                            Value = encryptor.Invoke(MOCK_PLAIN_STR)
+                                        }
+                                    },
+                                    CustomFieldList = new List<Models.QueryBrandPartnerCardMemberUserCardsResponse.Types.UserCard.Types.UserInfo.Types.CustomField>()
                                     {
-                                        Values = new List<string>() { encryptor.Invoke(MOCK_PLAIN_STR) }
+                                        new Models.QueryBrandPartnerCardMemberUserCardsResponse.Types.UserCard.Types.UserInfo.Types.CustomField()
+                                        {
+                                            Values = new List<string>() { encryptor.Invoke(MOCK_PLAIN_STR) }
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
-                });
+                    },
+                    static (response) => response.UserCardList![0].MobileNumber,
+                    static (response) => response.UserCardList![0].UserInfo!.CommonFieldList![0].Value,
+                    static (response) => response.UserCardList![0].UserInfo!.CustomFieldList![0].Values![0]
+                );
             }
-
-            static void AssertMocks(Models.QueryBrandPartnerCardMemberUserCardsResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.UserCardList![0].MobileNumber);
-                Assert.Equal(MOCK_PLAIN_STR, response.UserCardList![0].UserInfo!.CommonFieldList![0].Value);
-                Assert.Equal(MOCK_PLAIN_STR, response.UserCardList![0].UserInfo!.CustomFieldList![0].Values![0]);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.QueryBrandPartnerCardMemberUserCardsRequest();
-                    var response = await client.ExecuteQueryBrandPartnerCardMemberUserCardsAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.QueryBrandPartnerCardMemberUserCardsRequest();
-                    var response = await client.ExecuteQueryBrandPartnerCardMemberUserCardsAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /brand/partner/card-member/user-cards/{user_card_code}）")]
         public async Task TestDecryptResponseSensitiveProperty_GetBrandPartnerCardMemberUserCardByUserCardCodeResponse()
         {
-            static Models.GetBrandPartnerCardMemberUserCardByUserCardCodeResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.GetBrandPartnerCardMemberUserCardByUserCardCodeResponse()
-                {
-                    MobileNumber = encryptor.Invoke(MOCK_PLAIN_STR),
-                    UserInfo = new Models.GetBrandPartnerCardMemberUserCardByUserCardCodeResponse.Types.UserInfo()
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteGetBrandPartnerCardMemberUserCardByUserCardCodeAsync,
+                    static () => new Models.GetBrandPartnerCardMemberUserCardByUserCardCodeRequest()
                     {
-                        CommonFieldList = new List<Models.GetBrandPartnerCardMemberUserCardByUserCardCodeResponse.Types.UserInfo.Types.CommonField>()
+                        UserCardCode = "TEST"
+                    },
+                    static (encryptor) => new Models.GetBrandPartnerCardMemberUserCardByUserCardCodeResponse()
+                    {
+                        MobileNumber = encryptor.Invoke(MOCK_PLAIN_STR),
+                        UserInfo = new Models.GetBrandPartnerCardMemberUserCardByUserCardCodeResponse.Types.UserInfo()
                         {
-                            new Models.GetBrandPartnerCardMemberUserCardByUserCardCodeResponse.Types.UserInfo.Types.CommonField()
+                            CommonFieldList = new List<Models.GetBrandPartnerCardMemberUserCardByUserCardCodeResponse.Types.UserInfo.Types.CommonField>()
                             {
-                                Value = encryptor.Invoke(MOCK_PLAIN_STR)
-                            }
-                        },
-                        CustomFieldList = new List<Models.GetBrandPartnerCardMemberUserCardByUserCardCodeResponse.Types.UserInfo.Types.CustomField>()
-                        {
-                            new Models.GetBrandPartnerCardMemberUserCardByUserCardCodeResponse.Types.UserInfo.Types.CustomField()
+                                new Models.GetBrandPartnerCardMemberUserCardByUserCardCodeResponse.Types.UserInfo.Types.CommonField()
+                                {
+                                    Value = encryptor.Invoke(MOCK_PLAIN_STR)
+                                }
+                            },
+                            CustomFieldList = new List<Models.GetBrandPartnerCardMemberUserCardByUserCardCodeResponse.Types.UserInfo.Types.CustomField>()
                             {
-                                Values = new List<string>() { encryptor.Invoke(MOCK_PLAIN_STR) }
+                                new Models.GetBrandPartnerCardMemberUserCardByUserCardCodeResponse.Types.UserInfo.Types.CustomField()
+                                {
+                                    Values = new List<string>() { encryptor.Invoke(MOCK_PLAIN_STR) }
+                                }
                             }
                         }
-                    }
-                });
+                    },
+                    static (response) => response.MobileNumber,
+                    static (response) => response.UserInfo!.CommonFieldList![0].Value,
+                    static (response) => response.UserInfo!.CustomFieldList![0].Values![0]
+                );
             }
-
-            static void AssertMocks(Models.GetBrandPartnerCardMemberUserCardByUserCardCodeResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.MobileNumber);
-                Assert.Equal(MOCK_PLAIN_STR, response.UserInfo!.CommonFieldList![0].Value);
-                Assert.Equal(MOCK_PLAIN_STR, response.UserInfo!.CustomFieldList![0].Values![0]);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetBrandPartnerCardMemberUserCardByUserCardCodeRequest() { UserCardCode = "TEST" };
-                    var response = await client.ExecuteGetBrandPartnerCardMemberUserCardByUserCardCodeAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetBrandPartnerCardMemberUserCardByUserCardCodeRequest() { UserCardCode = "TEST" };
-                    var response = await client.ExecuteGetBrandPartnerCardMemberUserCardByUserCardCodeAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /ecommerce/applyments/out-request-no/{out_request_no}）")]
         public async Task TestDecryptResponseSensitiveProperty_GetEcommerceApplymentByOutRequestNumberResponse()
         {
-            static Models.GetEcommerceApplymentByOutRequestNumberResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.GetEcommerceApplymentByOutRequestNumberResponse()
-                {
-                    AccountValidation = new Models.GetEcommerceApplymentByOutRequestNumberResponse.Types.AccountValidation()
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteGetEcommerceApplymentByOutRequestNumberAsync,
+                    static () => new Models.GetEcommerceApplymentByOutRequestNumberRequest()
                     {
-                        AccountName = encryptor.Invoke(MOCK_PLAIN_STR),
-                        AccountNumber = encryptor.Invoke(MOCK_PLAIN_STR),
-                        Deadline = DateTimeOffset.Now
-                    }
-                });
+                        OutRequestNumber = "TEST"
+                    },
+                    static (encryptor) => new Models.GetEcommerceApplymentByOutRequestNumberResponse()
+                    {
+                        AccountValidation = new Models.GetEcommerceApplymentByOutRequestNumberResponse.Types.AccountValidation()
+                        {
+                            AccountName = encryptor.Invoke(MOCK_PLAIN_STR),
+                            AccountNumber = encryptor.Invoke(MOCK_PLAIN_STR),
+                            Deadline = DateTimeOffset.Now
+                        }
+                    },
+                    static (response) => response.AccountValidation!.AccountName!,
+                    static (response) => response.AccountValidation!.AccountNumber!
+                );
             }
-
-            static void AssertMocks(Models.GetEcommerceApplymentByOutRequestNumberResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.AccountValidation!.AccountName!);
-                Assert.Equal(MOCK_PLAIN_STR, response.AccountValidation!.AccountNumber!);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetEcommerceApplymentByOutRequestNumberRequest() { OutRequestNumber = "TEST" };
-                    var response = await client.ExecuteGetEcommerceApplymentByOutRequestNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetEcommerceApplymentByOutRequestNumberRequest() { OutRequestNumber = "TEST" };
-                    var response = await client.ExecuteGetEcommerceApplymentByOutRequestNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /ecommerce/bill/fundflowbill）")]
         public async Task TestDecryptResponseSensitiveProperty_GetEcommerceBillFundflowBillResponse()
         {
-            static Models.GetEcommerceBillFundflowBillResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.GetEcommerceBillFundflowBillResponse()
-                {
-                    BillList = new List<Models.GetEcommerceBillFundflowBillResponse.Types.Bill>()
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteGetEcommerceBillFundflowBillAsync,
+                    static () => new Models.GetEcommerceBillFundflowBillRequest(),
+                    static (encryptor) => new Models.GetEcommerceBillFundflowBillResponse()
                     {
-                        new Models.GetEcommerceBillFundflowBillResponse.Types.Bill()
+                        BillList = new List<Models.GetEcommerceBillFundflowBillResponse.Types.Bill>()
                         {
-                            EncryptKey = encryptor.Invoke(MOCK_PLAIN_STR)
+                            new Models.GetEcommerceBillFundflowBillResponse.Types.Bill()
+                            {
+                                EncryptKey = encryptor.Invoke(MOCK_PLAIN_STR)
+                            }
                         }
-                    }
-                });
+                    },
+                    static (response) => response.BillList![0].EncryptKey!
+                );
             }
-
-            static void AssertMocks(Models.GetEcommerceBillFundflowBillResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.BillList![0].EncryptKey!);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetEcommerceBillFundflowBillRequest();
-                    var response = await client.ExecuteGetEcommerceBillFundflowBillAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetEcommerceBillFundflowBillRequest();
-                    var response = await client.ExecuteGetEcommerceBillFundflowBillAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /ecommerce/mch-transfer/transfer-bills/out-bill-no/{out_bill_no}）")]
         public async Task TestDecryptResponseSensitiveProperty_GetEcommerceMerchantTransferBillByOutBillNumberResponse()
         {
-            static Models.GetEcommerceMerchantTransferBillByOutBillNumberResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.GetEcommerceMerchantTransferBillByOutBillNumberResponse()
-                {
-                    UserName = encryptor.Invoke(MOCK_PLAIN_STR)
-                });
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteGetEcommerceMerchantTransferBillByOutBillNumberAsync,
+                    static () => new Models.GetEcommerceMerchantTransferBillByOutBillNumberRequest()
+                    {
+                        OutBillNumber = "TEST"
+                    },
+                    static (encryptor) => new Models.GetEcommerceMerchantTransferBillByOutBillNumberResponse()
+                    {
+                        UserName = encryptor.Invoke(MOCK_PLAIN_STR)
+                    },
+                    static (response) => response.UserName!
+                );
             }
-
-            static void AssertMocks(Models.GetEcommerceMerchantTransferBillByOutBillNumberResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.UserName!);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetEcommerceMerchantTransferBillByOutBillNumberRequest() { OutBillNumber = "TEST" };
-                    var response = await client.ExecuteGetEcommerceMerchantTransferBillByOutBillNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetEcommerceMerchantTransferBillByOutBillNumberRequest() { OutBillNumber = "TEST" };
-                    var response = await client.ExecuteGetEcommerceMerchantTransferBillByOutBillNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[POST] /ecommerce/mch-transfer/transfer-bills/transfer）")]
         public async Task TestDecryptResponseSensitiveProperty_CreateFundAppMerchantTransferBillTransferResponse()
         {
-            static Models.CreateFundAppMerchantTransferBillTransferResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.CreateFundAppMerchantTransferBillTransferResponse()
-                {
-                    UserName = encryptor.Invoke(MOCK_PLAIN_STR)
-                });
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreateFundAppMerchantTransferBillTransferAsync,
+                    static () => new Models.CreateFundAppMerchantTransferBillTransferRequest(),
+                    static (encryptor) => new Models.CreateFundAppMerchantTransferBillTransferResponse()
+                    {
+                        UserName = encryptor.Invoke(MOCK_PLAIN_STR)
+                    },
+                    static (response) => response.UserName!
+                );
             }
-
-            static void AssertMocks(Models.CreateFundAppMerchantTransferBillTransferResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.UserName!);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.CreateFundAppMerchantTransferBillTransferRequest();
-                    var response = await client.ExecuteCreateFundAppMerchantTransferBillTransferAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.CreateFundAppMerchantTransferBillTransferRequest();
-                    var response = await client.ExecuteCreateFundAppMerchantTransferBillTransferAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /ecommerce/mch-transfer/transfer-bills/transfer-bill-no/{transfer_bill_no}）")]
         public async Task TestDecryptResponseSensitiveProperty_GetEcommerceMerchantTransferBillByTransferBillNumberResponse()
         {
-            static Models.GetEcommerceMerchantTransferBillByTransferBillNumberResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.GetEcommerceMerchantTransferBillByTransferBillNumberResponse()
-                {
-                    UserName = encryptor.Invoke(MOCK_PLAIN_STR)
-                });
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteGetEcommerceMerchantTransferBillByTransferBillNumberAsync,
+                    static () => new Models.GetEcommerceMerchantTransferBillByTransferBillNumberRequest()
+                    {
+                        TransferBillNumber = "TEST"
+                    },
+                    static (encryptor) => new Models.GetEcommerceMerchantTransferBillByTransferBillNumberResponse()
+                    {
+                        UserName = encryptor.Invoke(MOCK_PLAIN_STR)
+                    },
+                    static (response) => response.UserName!
+                );
             }
-
-            static void AssertMocks(Models.GetEcommerceMerchantTransferBillByTransferBillNumberResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.UserName!);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetEcommerceMerchantTransferBillByTransferBillNumberRequest() { TransferBillNumber = "TEST" };
-                    var response = await client.ExecuteGetEcommerceMerchantTransferBillByTransferBillNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetEcommerceMerchantTransferBillByTransferBillNumberRequest() { TransferBillNumber = "TEST" };
-                    var response = await client.ExecuteGetEcommerceMerchantTransferBillByTransferBillNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /fund-app/mch-transfer/transfer-bills/out-bill-no/{out_bill_no}）")]
         public async Task TestDecryptResponseSensitiveProperty_GetFundAppMerchantTransferBillByOutBillNumberResponse()
         {
-            static Models.GetFundAppMerchantTransferBillByOutBillNumberResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.GetFundAppMerchantTransferBillByOutBillNumberResponse()
-                {
-                    UserName = encryptor.Invoke(MOCK_PLAIN_STR)
-                });
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecuteExtensions.ExecuteGetFundAppMerchantTransferBillByOutBillNumberAsync,
+                    static () => new Models.GetFundAppMerchantTransferBillByOutBillNumberRequest()
+                    {
+                        OutBillNumber = "TEST"
+                    },
+                    static (encryptor) => new Models.GetFundAppMerchantTransferBillByOutBillNumberResponse()
+                    {
+                        UserName = encryptor.Invoke(MOCK_PLAIN_STR)
+                    },
+                    static (response) => response.UserName!
+                );
             }
-
-            static void AssertMocks(Models.GetFundAppMerchantTransferBillByOutBillNumberResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.UserName!);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetFundAppMerchantTransferBillByOutBillNumberRequest() { OutBillNumber = "TEST" };
-                    var response = await client.ExecuteGetFundAppMerchantTransferBillByOutBillNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetFundAppMerchantTransferBillByOutBillNumberRequest() { OutBillNumber = "TEST" };
-                    var response = await client.ExecuteGetFundAppMerchantTransferBillByOutBillNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /fund-app/mch-transfer/transfer-to-qq-wallet-bills/{out_bill_no}）")]
         public async Task TestDecryptResponseSensitiveProperty_GetFundAppMerchantTransferToQQWalletBillByOutBillNumberResponse()
         {
-            static Models.GetFundAppMerchantTransferToQQWalletBillByOutBillNumberResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.GetFundAppMerchantTransferToQQWalletBillByOutBillNumberResponse()
-                {
-                    UserName = encryptor.Invoke(MOCK_PLAIN_STR)
-                });
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecuteExtensions.ExecuteGetFundAppMerchantTransferToQQWalletBillByOutBillNumberAsync,
+                    static () => new Models.GetFundAppMerchantTransferToQQWalletBillByOutBillNumberRequest()
+                    {
+                        OutBillNumber = "TEST"
+                    },
+                    static (encryptor) => new Models.GetFundAppMerchantTransferToQQWalletBillByOutBillNumberResponse()
+                    {
+                        UserName = encryptor.Invoke(MOCK_PLAIN_STR)
+                    },
+                    static (response) => response.UserName!
+                );
             }
-
-            static void AssertMocks(Models.GetFundAppMerchantTransferToQQWalletBillByOutBillNumberResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.UserName!);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetFundAppMerchantTransferToQQWalletBillByOutBillNumberRequest() { OutBillNumber = "TEST" };
-                    var response = await client.ExecuteGetFundAppMerchantTransferToQQWalletBillByOutBillNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetFundAppMerchantTransferToQQWalletBillByOutBillNumberRequest() { OutBillNumber = "TEST" };
-                    var response = await client.ExecuteGetFundAppMerchantTransferToQQWalletBillByOutBillNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /fund-app/brand-redpacket/brand-merchant-out-batches/{out_batch_no}/out-details/{out_detail_no}）")]
         public async Task TestDecryptResponseSensitiveProperty_GetFundAppBrandRedPacketBrandMerchantBatchDetailByOutDetailNumberResponse()
         {
-            static Models.GetFundAppBrandRedPacketBrandMerchantBatchDetailByOutDetailNumberResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.GetFundAppBrandRedPacketBrandMerchantBatchDetailByOutDetailNumberResponse()
-                {
-                    UserName = encryptor.Invoke(MOCK_PLAIN_STR)
-                });
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecuteExtensions.ExecuteGetFundAppBrandRedPacketBrandMerchantBatchDetailByOutDetailNumberAsync,
+                    static () => new Models.GetFundAppBrandRedPacketBrandMerchantBatchDetailByOutDetailNumberRequest()
+                    {
+                        OutBatchNumber = "TEST",
+                        OutDetailNumber = "TEST"
+                    },
+                    static (encryptor) => new Models.GetFundAppBrandRedPacketBrandMerchantBatchDetailByOutDetailNumberResponse()
+                    {
+                        UserName = encryptor.Invoke(MOCK_PLAIN_STR)
+                    },
+                    static (response) => response.UserName!
+                );
             }
-
-            static void AssertMocks(Models.GetFundAppBrandRedPacketBrandMerchantBatchDetailByOutDetailNumberResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.UserName!);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetFundAppBrandRedPacketBrandMerchantBatchDetailByOutDetailNumberRequest() { OutBatchNumber = "TEST", OutDetailNumber = "TEST" };
-                    var response = await client.ExecuteGetFundAppBrandRedPacketBrandMerchantBatchDetailByOutDetailNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetFundAppBrandRedPacketBrandMerchantBatchDetailByOutDetailNumberRequest() { OutBatchNumber = "TEST", OutDetailNumber = "TEST" };
-                    var response = await client.ExecuteGetFundAppBrandRedPacketBrandMerchantBatchDetailByOutDetailNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[POST] /inspolicymgr/deduct/policies）")]
         public async Task TestDecryptResponseSensitiveProperty_CreateInsurancePolicyManagerDeductPolicyResponse()
         {
-            static Models.CreateInsurancePolicyManagerDeductPolicyResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.CreateInsurancePolicyManagerDeductPolicyResponse()
-                {
-                    InsuredNameList = new List<string>() { encryptor.Invoke(MOCK_PLAIN_STR) }
-                });
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreateInsurancePolicyManagerDeductPolicyAsync,
+                    static () => new Models.CreateInsurancePolicyManagerDeductPolicyRequest(),
+                    static (encryptor) => new Models.CreateInsurancePolicyManagerDeductPolicyResponse()
+                    {
+                        InsuredNameList = new List<string>() { encryptor.Invoke(MOCK_PLAIN_STR) }
+                    },
+                    static (response) => response.InsuredNameList![0]
+                );
             }
-
-            static void AssertMocks(Models.CreateInsurancePolicyManagerDeductPolicyResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.InsuredNameList![0]);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = plain => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.CreateInsurancePolicyManagerDeductPolicyRequest();
-                    var response = await client.ExecuteCreateInsurancePolicyManagerDeductPolicyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = plain => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.CreateInsurancePolicyManagerDeductPolicyRequest();
-                    var response = await client.ExecuteCreateInsurancePolicyManagerDeductPolicyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /inspolicymgr/deduct/policies/{out_insurance_no}）")]
         public async Task TestDecryptResponseSensitiveProperty_GetInsurancePolicyManagerDeductPolicyByOutInsuranceNumberResponse()
         {
-            static Models.GetInsurancePolicyManagerDeductPolicyByOutInsuranceNumberResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.GetInsurancePolicyManagerDeductPolicyByOutInsuranceNumberResponse()
-                {
-                    InsuredNameList = new List<string>() { encryptor.Invoke(MOCK_PLAIN_STR) }
-                });
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecuteExtensions.ExecuteGetInsurancePolicyManagerDeductPolicyByOutInsuranceNumberAsync,
+                    static () => new Models.GetInsurancePolicyManagerDeductPolicyByOutInsuranceNumberRequest()
+                    {
+                        OutInsuranceNumber = "TEST"
+                    },
+                    static (encryptor) => new Models.GetInsurancePolicyManagerDeductPolicyByOutInsuranceNumberResponse()
+                    {
+                        InsuredNameList = new List<string>() { encryptor.Invoke(MOCK_PLAIN_STR) }
+                    },
+                    static (response) => response.InsuredNameList![0]
+                );
             }
-
-            static void AssertMocks(Models.GetInsurancePolicyManagerDeductPolicyByOutInsuranceNumberResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.InsuredNameList![0]);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = plain => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetInsurancePolicyManagerDeductPolicyByOutInsuranceNumberRequest() { OutInsuranceNumber = "TEST" };
-                    var response = await client.ExecuteGetInsurancePolicyManagerDeductPolicyByOutInsuranceNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = plain => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetInsurancePolicyManagerDeductPolicyByOutInsuranceNumberRequest() { OutInsuranceNumber = "TEST" };
-                    var response = await client.ExecuteGetInsurancePolicyManagerDeductPolicyByOutInsuranceNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[PATCH] /inspolicymgr/deduct/policies/{out_insurance_no}）")]
         public async Task TestDecryptResponseSensitiveProperty_UpdateInsurancePolicyManagerDeductPolicyResponse()
         {
-            static Models.UpdateInsurancePolicyManagerDeductPolicyResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.UpdateInsurancePolicyManagerDeductPolicyResponse()
-                {
-                    InsuredNameList = new List<string>() { encryptor.Invoke(MOCK_PLAIN_STR) }
-                });
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecuteExtensions.ExecuteUpdateInsurancePolicyManagerDeductPolicyAsync,
+                    static () => new Models.UpdateInsurancePolicyManagerDeductPolicyRequest()
+                    {
+                        OutInsuranceNumber = "TEST"
+                    },
+                    static (encryptor) => new Models.UpdateInsurancePolicyManagerDeductPolicyResponse()
+                    {
+                        InsuredNameList = new List<string>() { encryptor.Invoke(MOCK_PLAIN_STR) }
+                    },
+                    static (response) => response.InsuredNameList![0]
+                );
             }
-
-            static void AssertMocks(Models.UpdateInsurancePolicyManagerDeductPolicyResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.InsuredNameList![0]);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = plain => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.UpdateInsurancePolicyManagerDeductPolicyRequest() { OutInsuranceNumber = "TEST" };
-                    var response = await client.ExecuteUpdateInsurancePolicyManagerDeductPolicyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = plain => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.UpdateInsurancePolicyManagerDeductPolicyRequest() { OutInsuranceNumber = "TEST" };
-                    var response = await client.ExecuteUpdateInsurancePolicyManagerDeductPolicyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[POST] /inspolicymgr/user-pay/policies）")]
         public async Task TestDecryptResponseSensitiveProperty_CreateInsurancePolicyManagerUserPayPolicyResponse()
         {
-            static Models.CreateInsurancePolicyManagerUserPayPolicyResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.CreateInsurancePolicyManagerUserPayPolicyResponse()
-                {
-                    InsuredNameList = new List<string>() { encryptor.Invoke(MOCK_PLAIN_STR) }
-                });
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecuteExtensions.ExecuteCreateInsurancePolicyManagerUserPayPolicyAsync,
+                    static () => new Models.CreateInsurancePolicyManagerUserPayPolicyRequest(),
+                    static (encryptor) => new Models.CreateInsurancePolicyManagerUserPayPolicyResponse()
+                    {
+                        InsuredNameList = new List<string>() { encryptor.Invoke(MOCK_PLAIN_STR) }
+                    },
+                    static (response) => response.InsuredNameList![0]
+                );
             }
-
-            static void AssertMocks(Models.CreateInsurancePolicyManagerUserPayPolicyResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.InsuredNameList![0]);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = plain => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.CreateInsurancePolicyManagerUserPayPolicyRequest();
-                    var response = await client.ExecuteCreateInsurancePolicyManagerUserPayPolicyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = plain => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.CreateInsurancePolicyManagerUserPayPolicyRequest();
-                    var response = await client.ExecuteCreateInsurancePolicyManagerUserPayPolicyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /inspolicymgr/user-pay/policies/{out_insurance_no}）")]
         public async Task TestDecryptResponseSensitiveProperty_GetInsurancePolicyManagerUserPayPolicyByOutInsuranceNumberResponse()
         {
-            static Models.GetInsurancePolicyManagerUserPayPolicyByOutInsuranceNumberResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.GetInsurancePolicyManagerUserPayPolicyByOutInsuranceNumberResponse()
-                {
-                    InsuredNameList = new List<string>() { encryptor.Invoke(MOCK_PLAIN_STR) }
-                });
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecuteExtensions.ExecuteGetInsurancePolicyManagerUserPayPolicyByOutInsuranceNumberAsync,
+                    static () => new Models.GetInsurancePolicyManagerUserPayPolicyByOutInsuranceNumberRequest()
+                    {
+                        OutInsuranceNumber = "TEST"
+                    },
+                    static (encryptor) => new Models.GetInsurancePolicyManagerUserPayPolicyByOutInsuranceNumberResponse()
+                    {
+                        InsuredNameList = new List<string>() { encryptor.Invoke(MOCK_PLAIN_STR) }
+                    },
+                    static (response) => response.InsuredNameList![0]
+                );
             }
-
-            static void AssertMocks(Models.GetInsurancePolicyManagerUserPayPolicyByOutInsuranceNumberResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.InsuredNameList![0]);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = plain => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetInsurancePolicyManagerUserPayPolicyByOutInsuranceNumberRequest() { OutInsuranceNumber = "TEST" };
-                    var response = await client.ExecuteGetInsurancePolicyManagerUserPayPolicyByOutInsuranceNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = plain => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetInsurancePolicyManagerUserPayPolicyByOutInsuranceNumberRequest() { OutInsuranceNumber = "TEST" };
-                    var response = await client.ExecuteGetInsurancePolicyManagerUserPayPolicyByOutInsuranceNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[PATCH] /inspolicymgr/user-pay/policies/{out_insurance_no}）")]
         public async Task TestDecryptResponseSensitiveProperty_UpdateInsurancePolicyManagerUserPayPolicyResponse()
         {
-            static Models.UpdateInsurancePolicyManagerUserPayPolicyResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.UpdateInsurancePolicyManagerUserPayPolicyResponse()
-                {
-                    InsuredNameList = new List<string>() { encryptor.Invoke(MOCK_PLAIN_STR) }
-                });
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecuteExtensions.ExecuteUpdateInsurancePolicyManagerUserPayPolicyAsync,
+                    static () => new Models.UpdateInsurancePolicyManagerUserPayPolicyRequest()
+                    {
+                        OutInsuranceNumber = "TEST"
+                    },
+                    static (encryptor) => new Models.UpdateInsurancePolicyManagerUserPayPolicyResponse()
+                    {
+                        InsuredNameList = new List<string>() { encryptor.Invoke(MOCK_PLAIN_STR) }
+                    },
+                    static (response) => response.InsuredNameList![0]
+                );
             }
-
-            static void AssertMocks(Models.UpdateInsurancePolicyManagerUserPayPolicyResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.InsuredNameList![0]);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = plain => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.UpdateInsurancePolicyManagerUserPayPolicyRequest() { OutInsuranceNumber = "TEST" };
-                    var response = await client.ExecuteUpdateInsurancePolicyManagerUserPayPolicyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = plain => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.UpdateInsurancePolicyManagerUserPayPolicyRequest() { OutInsuranceNumber = "TEST" };
-                    var response = await client.ExecuteUpdateInsurancePolicyManagerUserPayPolicyAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /marketing/shopping-receipt/shoppingreceipts）")]
         public async Task TestDecryptResponseSensitiveProperty_UploadMarketingShoppingReceiptResponse()
         {
-            static Models.UploadMarketingShoppingReceiptResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.UploadMarketingShoppingReceiptResponse()
-                {
-                    Receipt = new Models.UploadMarketingShoppingReceiptResponse.Types.Receipt()
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteUploadMarketingShoppingReceiptAsync,
+                    static () => new Models.UploadMarketingShoppingReceiptRequest(),
+                    static (encryptor) => new Models.UploadMarketingShoppingReceiptResponse()
                     {
-                        MerchantContactInformation = new Models.UploadMarketingShoppingReceiptResponse.Types.Receipt.Types.MerchantContactInformation()
+                        Receipt = new Models.UploadMarketingShoppingReceiptResponse.Types.Receipt()
                         {
-                            ConsultationPhoneNumber = encryptor.Invoke(MOCK_PLAIN_STR)
+                            MerchantContactInformation = new Models.UploadMarketingShoppingReceiptResponse.Types.Receipt.Types.MerchantContactInformation()
+                            {
+                                ConsultationPhoneNumber = encryptor.Invoke(MOCK_PLAIN_STR)
+                            }
                         }
-                    }
-                });
+                    },
+                    static (response) => response.Receipt!.MerchantContactInformation!.ConsultationPhoneNumber!
+                );
             }
-
-            static void AssertMocks(Models.UploadMarketingShoppingReceiptResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.Receipt!.MerchantContactInformation!.ConsultationPhoneNumber!);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.UploadMarketingShoppingReceiptRequest();
-                    var response = await client.ExecuteUploadMarketingShoppingReceiptAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.UploadMarketingShoppingReceiptRequest();
-                    var response = await client.ExecuteUploadMarketingShoppingReceiptAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /merchant-service/complaints-v2）")]
         public async Task TestDecryptResponseSensitiveProperty_QueryMerchantServiceComplaintsResponse()
         {
-            static Models.QueryMerchantServiceComplaintsResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.QueryMerchantServiceComplaintsResponse()
-                {
-                    ComplaintList = new List<Models.QueryMerchantServiceComplaintsResponse.Types.Complaint>()
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecuteExtensions.ExecuteQueryMerchantServiceComplaintsAsync,
+                    static () => new Models.QueryMerchantServiceComplaintsRequest(),
+                    static (encryptor) => new Models.QueryMerchantServiceComplaintsResponse()
                     {
-                        new Models.QueryMerchantServiceComplaintsResponse.Types.Complaint()
+                        ComplaintList = new List<Models.QueryMerchantServiceComplaintsResponse.Types.Complaint>()
                         {
-                            PayerPhone = encryptor.Invoke(MOCK_PLAIN_STR)
+                            new Models.QueryMerchantServiceComplaintsResponse.Types.Complaint()
+                            {
+                                PayerPhone = encryptor.Invoke(MOCK_PLAIN_STR)
+                            }
                         }
-                    }
-                });
+                    },
+                    static (response) => response.ComplaintList![0].PayerPhone!
+                );
             }
-
-            static void AssertMocks(Models.QueryMerchantServiceComplaintsResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.ComplaintList![0].PayerPhone!);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.QueryMerchantServiceComplaintsRequest();
-                    var response = await client.ExecuteQueryMerchantServiceComplaintsAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.QueryMerchantServiceComplaintsRequest();
-                    var response = await client.ExecuteQueryMerchantServiceComplaintsAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /merchant-service/complaints-v2/{complaint_id}）")]
         public async Task TestDecryptResponseSensitiveProperty_GetMerchantServiceComplaintByComplaintIdResponse()
         {
-            static Models.GetMerchantServiceComplaintByComplaintIdResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.GetMerchantServiceComplaintByComplaintIdResponse()
-                {
-                    PayerPhone = encryptor.Invoke(MOCK_PLAIN_STR)
-                });
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecuteExtensions.ExecuteGetMerchantServiceComplaintByComplaintIdAsync,
+                    static () => new Models.GetMerchantServiceComplaintByComplaintIdRequest()
+                    {
+                        ComplaintId = "TEST"
+                    },
+                    static (encryptor) => new Models.GetMerchantServiceComplaintByComplaintIdResponse()
+                    {
+                        PayerPhone = encryptor.Invoke(MOCK_PLAIN_STR)
+                    },
+                    static (response) => response.PayerPhone!
+                );
             }
-
-            static void AssertMocks(Models.GetMerchantServiceComplaintByComplaintIdResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.PayerPhone!);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetMerchantServiceComplaintByComplaintIdRequest() { ComplaintId = "TEST" };
-                    var response = await client.ExecuteGetMerchantServiceComplaintByComplaintIdAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetMerchantServiceComplaintByComplaintIdRequest() { ComplaintId = "TEST" };
-                    var response = await client.ExecuteGetMerchantServiceComplaintByComplaintIdAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /new-tax-control-fapiao/fapiao-applications/{fapiao_apply_id}）")]
         public async Task TestDecryptResponseSensitiveProperty_GetNewTaxControlFapiaoApplicationByFapiaoApplyId()
         {
-            static Models.GetNewTaxControlFapiaoApplicationByFapiaoApplyIdResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.GetNewTaxControlFapiaoApplicationByFapiaoApplyIdResponse()
-                {
-                    FapiaoList = new List<Models.GetNewTaxControlFapiaoApplicationByFapiaoApplyIdResponse.Types.Fapiao>()
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecuteExtensions.ExecuteGetNewTaxControlFapiaoApplicationByFapiaoApplyIdAsync,
+                    static () => new Models.GetNewTaxControlFapiaoApplicationByFapiaoApplyIdRequest()
                     {
-                        new Models.GetNewTaxControlFapiaoApplicationByFapiaoApplyIdResponse.Types.Fapiao()
+                        FapiaoApplyId = "TEST"
+                    },
+                    static (encryptor) => new Models.GetNewTaxControlFapiaoApplicationByFapiaoApplyIdResponse()
+                    {
+                        FapiaoList = new List<Models.GetNewTaxControlFapiaoApplicationByFapiaoApplyIdResponse.Types.Fapiao>()
                         {
-                            Buyer = new Models.GetNewTaxControlFapiaoApplicationByFapiaoApplyIdResponse.Types.Fapiao.Types.Buyer()
+                            new Models.GetNewTaxControlFapiaoApplicationByFapiaoApplyIdResponse.Types.Fapiao()
                             {
-                                UserMobileNumber = encryptor.Invoke(MOCK_PLAIN_STR),
-                                UserEmail = encryptor.Invoke(MOCK_PLAIN_STR)
+                                Buyer = new Models.GetNewTaxControlFapiaoApplicationByFapiaoApplyIdResponse.Types.Fapiao.Types.Buyer()
+                                {
+                                    UserMobileNumber = encryptor.Invoke(MOCK_PLAIN_STR),
+                                    UserEmail = encryptor.Invoke(MOCK_PLAIN_STR)
+                                }
                             }
                         }
-                    }
-                });
+                    },
+                    static (response) => response.FapiaoList![0]!.Buyer!.UserMobileNumber!,
+                    static (response) => response.FapiaoList![0]!.Buyer!.UserEmail!
+                );
             }
-
-            static void AssertMocks(Models.GetNewTaxControlFapiaoApplicationByFapiaoApplyIdResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.FapiaoList![0]!.Buyer!.UserMobileNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, response.FapiaoList![0]!.Buyer!.UserEmail!);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetNewTaxControlFapiaoApplicationByFapiaoApplyIdRequest() { FapiaoApplyId = "TEST" };
-                    var response = await client.ExecuteGetNewTaxControlFapiaoApplicationByFapiaoApplyIdAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetNewTaxControlFapiaoApplicationByFapiaoApplyIdRequest() { FapiaoApplyId = "TEST" };
-                    var response = await client.ExecuteGetNewTaxControlFapiaoApplicationByFapiaoApplyIdAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /new-tax-control-fapiao/user-title）")]
         public async Task TestDecryptResponseSensitiveProperty_GetNewTaxControlFapiaoUserTitle()
         {
-            static Models.GetNewTaxControlFapiaoUserTitleResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.GetNewTaxControlFapiaoUserTitleResponse()
-                {
-                    UserMobileNumber = encryptor.Invoke(MOCK_PLAIN_STR),
-                    UserEmail = encryptor.Invoke(MOCK_PLAIN_STR)
-                });
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecuteExtensions.ExecuteGetNewTaxControlFapiaoUserTitleAsync,
+                    static () => new Models.GetNewTaxControlFapiaoUserTitleRequest(),
+                    static (encryptor) => new Models.GetNewTaxControlFapiaoUserTitleResponse()
+                    {
+                        UserMobileNumber = encryptor.Invoke(MOCK_PLAIN_STR),
+                        UserEmail = encryptor.Invoke(MOCK_PLAIN_STR)
+                    },
+                    static (response) => response.UserMobileNumber!,
+                    static (response) => response.UserEmail!
+                );
             }
-
-            static void AssertMocks(Models.GetNewTaxControlFapiaoUserTitleResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.UserMobileNumber!);
-                Assert.Equal(MOCK_PLAIN_STR, response.UserEmail!);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetNewTaxControlFapiaoUserTitleRequest();
-                    var response = await client.ExecuteGetNewTaxControlFapiaoUserTitleAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetNewTaxControlFapiaoUserTitleRequest();
-                    var response = await client.ExecuteGetNewTaxControlFapiaoUserTitleAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /partner-transfer/batches/batch-id/{batch_id}/details/detail-id/{detail_id}）")]
         public async Task TestDecryptResponseSensitiveProperty_GetPartnerTransferBatchDetailByDetailIdResponse()
         {
-            static Models.GetPartnerTransferBatchDetailByDetailIdResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.GetPartnerTransferBatchDetailByDetailIdResponse()
-                {
-                    UserName = encryptor.Invoke(MOCK_PLAIN_STR)
-                });
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteGetPartnerTransferBatchDetailByDetailIdAsync,
+                    static () => new Models.GetPartnerTransferBatchDetailByDetailIdRequest()
+                    {
+                        BatchId = "TEST",
+                        DetailId = "TEST"
+                    },
+                    static (encryptor) => new Models.GetPartnerTransferBatchDetailByDetailIdResponse()
+                    {
+                        UserName = encryptor.Invoke(MOCK_PLAIN_STR)
+                    },
+                    static (response) => response.UserName!
+                );
             }
-
-            static void AssertMocks(Models.GetPartnerTransferBatchDetailByDetailIdResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.UserName!);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetPartnerTransferBatchDetailByDetailIdRequest() { BatchId = "TEST", DetailId = "TEST" };
-                    var response = await client.ExecuteGetPartnerTransferBatchDetailByDetailIdAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetPartnerTransferBatchDetailByDetailIdRequest() { BatchId = "TEST", DetailId = "TEST" };
-                    var response = await client.ExecuteGetPartnerTransferBatchDetailByDetailIdAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /partner-transfer/batches/out-batch-no/{out_batch_no}/details/out-detail-no/{out_detail_no}）")]
         public async Task TestDecryptResponseSensitiveProperty_GetPartnerTransferBatchDetailByOutDetailNumberResponse()
         {
-            static Models.GetPartnerTransferBatchDetailByOutDetailNumberResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.GetPartnerTransferBatchDetailByOutDetailNumberResponse()
-                {
-                    UserName = encryptor.Invoke(MOCK_PLAIN_STR)
-                });
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteGetPartnerTransferBatchDetailByOutDetailNumberAsync,
+                    static () => new Models.GetPartnerTransferBatchDetailByOutDetailNumberRequest()
+                    {
+                        OutBatchNumber = "TEST",
+                        OutDetailNumber = "TEST"
+                    },
+                    static (encryptor) => new Models.GetPartnerTransferBatchDetailByOutDetailNumberResponse()
+                    {
+                        UserName = encryptor.Invoke(MOCK_PLAIN_STR)
+                    },
+                    static (response) => response.UserName!
+                );
             }
-
-            static void AssertMocks(Models.GetPartnerTransferBatchDetailByOutDetailNumberResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.UserName!);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetPartnerTransferBatchDetailByOutDetailNumberRequest() { OutBatchNumber = "TEST", OutDetailNumber = "TEST" };
-                    var response = await client.ExecuteGetPartnerTransferBatchDetailByOutDetailNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetPartnerTransferBatchDetailByOutDetailNumberRequest() { OutBatchNumber = "TEST", OutDetailNumber = "TEST" };
-                    var response = await client.ExecuteGetPartnerTransferBatchDetailByOutDetailNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /payscore/merchant-bill）")]
         public async Task TestDecryptResponseSensitiveProperty_GetPayScoreMerchantBillResponse()
         {
-            static Models.GetPayScoreMerchantBillResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.GetPayScoreMerchantBillResponse()
-                {
-                    BillList = new List<Models.GetPayScoreMerchantBillResponse.Types.Bill>()
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecuteExtensions.ExecuteGetPayScoreMerchantBillAsync,
+                    static () => new Models.GetPayScoreMerchantBillRequest(),
+                    static (encryptor) => new Models.GetPayScoreMerchantBillResponse()
                     {
-                        new Models.GetPayScoreMerchantBillResponse.Types.Bill()
+                        BillList = new List<Models.GetPayScoreMerchantBillResponse.Types.Bill>()
                         {
-                            EncryptKey = encryptor.Invoke(MOCK_PLAIN_STR)
+                            new Models.GetPayScoreMerchantBillResponse.Types.Bill()
+                            {
+                                EncryptKey = encryptor.Invoke(MOCK_PLAIN_STR)
+                            }
                         }
-                    }
-                });
+                    },
+                    static (response) => response.BillList![0].EncryptKey!
+                );
             }
-
-            static void AssertMocks(Models.GetPayScoreMerchantBillResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.BillList![0].EncryptKey!);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetPayScoreMerchantBillRequest();
-                    var response = await client.ExecuteGetPayScoreMerchantBillAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetPayScoreMerchantBillRequest();
-                    var response = await client.ExecuteGetPayScoreMerchantBillAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /platsolution/insurance/mch-transfer/batches/batch-id/{batch_id}/details/detail-id/{detail_id}）")]
         public async Task TestDecryptResponseSensitiveProperty_GetPlatformSolutionInsuranceMerchantTransferBatchDetailByDetailIdResponse()
         {
-            static Models.GetPlatformSolutionInsuranceMerchantTransferBatchDetailByDetailIdResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.GetPlatformSolutionInsuranceMerchantTransferBatchDetailByDetailIdResponse()
-                {
-                    UserName = encryptor.Invoke(MOCK_PLAIN_STR)
-                });
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteGetPlatformSolutionInsuranceMerchantTransferBatchDetailByDetailIdAsync,
+                    static () => new Models.GetPlatformSolutionInsuranceMerchantTransferBatchDetailByDetailIdRequest()
+                    {
+                        BatchId = "TEST",
+                        DetailId = "TEST"
+                    },
+                    static (encryptor) => new Models.GetPlatformSolutionInsuranceMerchantTransferBatchDetailByDetailIdResponse()
+                    {
+                        UserName = encryptor.Invoke(MOCK_PLAIN_STR)
+                    },
+                    static (response) => response.UserName!
+                );
             }
-
-            static void AssertMocks(Models.GetPlatformSolutionInsuranceMerchantTransferBatchDetailByDetailIdResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.UserName!);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetPlatformSolutionInsuranceMerchantTransferBatchDetailByDetailIdRequest() { BatchId = "TEST", DetailId = "TEST" };
-                    var response = await client.ExecuteGetPlatformSolutionInsuranceMerchantTransferBatchDetailByDetailIdAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetPlatformSolutionInsuranceMerchantTransferBatchDetailByDetailIdRequest() { BatchId = "TEST", DetailId = "TEST" };
-                    var response = await client.ExecuteGetPlatformSolutionInsuranceMerchantTransferBatchDetailByDetailIdAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /platsolution/insurance/mch-transfer/batches/out-batch-no/{out_batch_no}/details/out-detail-no/{out_detail_no}）")]
         public async Task TestDecryptResponseSensitiveProperty_GetPlatformSolutionInsuranceMerchantTransferBatchDetailByOutDetailNumberResponse()
         {
-            static Models.GetPlatformSolutionInsuranceMerchantTransferBatchDetailByOutDetailNumberResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.GetPlatformSolutionInsuranceMerchantTransferBatchDetailByOutDetailNumberResponse()
-                {
-                    UserName = encryptor.Invoke(MOCK_PLAIN_STR)
-                });
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecutePartnerExtensions.ExecuteGetPlatformSolutionInsuranceMerchantTransferBatchDetailByOutDetailNumberAsync,
+                    static () => new Models.GetPlatformSolutionInsuranceMerchantTransferBatchDetailByOutDetailNumberRequest()
+                    {
+                        OutBatchNumber = "TEST",
+                        OutDetailNumber = "TEST"
+                    },
+                    static (encryptor) => new Models.GetPlatformSolutionInsuranceMerchantTransferBatchDetailByOutDetailNumberResponse()
+                    {
+                        UserName = encryptor.Invoke(MOCK_PLAIN_STR)
+                    },
+                    static (response) => response.UserName!
+                );
             }
-
-            static void AssertMocks(Models.GetPlatformSolutionInsuranceMerchantTransferBatchDetailByOutDetailNumberResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.UserName!);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetPlatformSolutionInsuranceMerchantTransferBatchDetailByOutDetailNumberRequest() { OutBatchNumber = "TEST", OutDetailNumber = "TEST" };
-                    var response = await client.ExecuteGetPlatformSolutionInsuranceMerchantTransferBatchDetailByOutDetailNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetPlatformSolutionInsuranceMerchantTransferBatchDetailByOutDetailNumberRequest() { OutBatchNumber = "TEST", OutDetailNumber = "TEST" };
-                    var response = await client.ExecuteGetPlatformSolutionInsuranceMerchantTransferBatchDetailByOutDetailNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /smartguide/guides）")]
         public async Task TestDecryptResponseSensitiveProperty_QuerySmartGuidesResponse()
         {
-            static Models.QuerySmartGuidesResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.QuerySmartGuidesResponse()
-                {
-                    GuideList = new List<Models.QuerySmartGuidesResponse.Types.Guide>()
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecuteExtensions.ExecuteQuerySmartGuidesAsync,
+                    static () => new Models.QuerySmartGuidesRequest(),
+                    static (encryptor) => new Models.QuerySmartGuidesResponse()
                     {
-                        new Models.QuerySmartGuidesResponse.Types.Guide()
+                        GuideList = new List<Models.QuerySmartGuidesResponse.Types.Guide>()
                         {
-                            UserName = encryptor.Invoke(MOCK_PLAIN_STR),
-                            UserMobileNumber = encryptor.Invoke(MOCK_PLAIN_STR)
+                            new Models.QuerySmartGuidesResponse.Types.Guide()
+                            {
+                                UserName = encryptor.Invoke(MOCK_PLAIN_STR),
+                                UserMobileNumber = encryptor.Invoke(MOCK_PLAIN_STR)
+                            }
                         }
-                    }
-                });
+                    },
+                    static (response) => response.GuideList![0].UserName!,
+                    static (response) => response.GuideList![0].UserMobileNumber!
+                );
             }
-
-            static void AssertMocks(Models.QuerySmartGuidesResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.GuideList![0].UserName!);
-                Assert.Equal(MOCK_PLAIN_STR, response.GuideList![0].UserMobileNumber!);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.QuerySmartGuidesRequest();
-                    var response = await client.ExecuteQuerySmartGuidesAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.QuerySmartGuidesRequest();
-                    var response = await client.ExecuteQuerySmartGuidesAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /transfer/batches/out-batch-no/{out_batch_no}/details/out-detail-no/{out_detail_no}）")]
         public async Task TestDecryptResponseSensitiveProperty_GetTransferBatchDetailByOutDetailNumberResponse()
         {
-            static Models.GetTransferBatchDetailByOutDetailNumberResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.GetTransferBatchDetailByOutDetailNumberResponse()
-                {
-                    UserName = encryptor.Invoke(MOCK_PLAIN_STR)
-                });
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecuteExtensions.ExecuteGetTransferBatchDetailByOutDetailNumberAsync,
+                    static () => new Models.GetTransferBatchDetailByOutDetailNumberRequest()
+                    {
+                        OutBatchNumber = "TEST",
+                        OutDetailNumber = "TEST"
+                    },
+                    static (encryptor) => new Models.GetTransferBatchDetailByOutDetailNumberResponse()
+                    {
+                        UserName = encryptor.Invoke(MOCK_PLAIN_STR)
+                    },
+                    static (response) => response.UserName!
+                );
             }
-
-            static void AssertMocks(Models.GetTransferBatchDetailByOutDetailNumberResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.UserName!);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetTransferBatchDetailByOutDetailNumberRequest() { OutBatchNumber = "TEST", OutDetailNumber = "TEST" };
-                    var response = await client.ExecuteGetTransferBatchDetailByOutDetailNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetTransferBatchDetailByOutDetailNumberRequest() { OutBatchNumber = "TEST", OutDetailNumber = "TEST" };
-                    var response = await client.ExecuteGetTransferBatchDetailByOutDetailNumberAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
 
         [Fact(DisplayName = "测试用例：解密响应中的敏感数据（[GET] /transfer/batches/batch-id/{batch_id}/details/detail-id/{detail_id}）")]
         public async Task TestDecryptResponseSensitiveProperty_GetTransferBatchDetailByDetailIdResponse()
         {
-            static Models.GetTransferBatchDetailByDetailIdResponse GenerateMockResponseModel(Func<string, string> encryptor)
+            foreach (var decryption in new[] { TestDecryptionRSA, TestDecryptionSM2 })
             {
-                return SetMockResponseRawStatusAsOk(new Models.GetTransferBatchDetailByDetailIdResponse()
-                {
-                    UserName = encryptor.Invoke(MOCK_PLAIN_STR)
-                });
+                await TestResponseDecryptionAsync(
+                    decryption,
+                    WechatTenpayClientExecuteExtensions.ExecuteGetTransferBatchDetailByDetailIdAsync,
+                    static () => new Models.GetTransferBatchDetailByDetailIdRequest()
+                    {
+                        BatchId = "TEST",
+                        DetailId = "TEST"
+                    },
+                    static (encryptor) => new Models.GetTransferBatchDetailByDetailIdResponse()
+                    {
+                        UserName = encryptor.Invoke(MOCK_PLAIN_STR)
+                    },
+                    static (response) => response.UserName!
+                );
             }
-
-            static void AssertMocks(Models.GetTransferBatchDetailByDetailIdResponse response)
-            {
-                Assert.Equal(MOCK_PLAIN_STR, response.UserName!);
-            }
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.RSAUtility.EncryptWithECBByCertificate(RSA_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseRSA(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetTransferBatchDetailByDetailIdRequest() { BatchId = "TEST", DetailId = "TEST" };
-                    var response = await client.ExecuteGetTransferBatchDetailByDetailIdAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
-
-            Assert.Multiple(async () =>
-            {
-                Func<string, string> encryptor = (plain) => Utilities.SM2Utility.EncryptByCertificate(SM2_CERTIFICATE, plain)!;
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: false))
-                {
-                    var response = GenerateMockResponseModel(encryptor);
-                    client.DecryptResponseSensitiveProperty(response);
-                    AssertMocks(response);
-                }
-
-                using (var client = CreateMockClientUseSM2(autoDecrypt: true, mockResponseContent: JsonSerializer.Serialize(GenerateMockResponseModel(encryptor))))
-                {
-                    var request = new Models.GetTransferBatchDetailByDetailIdRequest() { BatchId = "TEST", DetailId = "TEST" };
-                    var response = await client.ExecuteGetTransferBatchDetailByDetailIdAsync(request, CompactTestContext.Current.CancellationToken);
-                    AssertMocks(response);
-                }
-            });
         }
     }
 
@@ -1829,13 +823,6 @@ namespace SKIT.FlurlHttpClient.Wechat.TenpayV3.UnitTests.TestCases
                 AutoDecryptResponseSensitiveProperty = autoDecrypt
             }, new MockHttpClient(mockResponseContent));
             return client;
-        }
-
-        private static T SetMockResponseRawStatusAsOk<T>(T response) where T : WechatTenpayResponse
-        {
-            var accessor = _UnsafeAccessor.VisitCommonResponse(response);
-            accessor.RawStatus = (int)HttpStatusCode.OK;
-            return response;
         }
     }
 }
