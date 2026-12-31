@@ -7,11 +7,11 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Events
     /// <![CDATA[ https://developers.weixin.qq.com/doc/store/shop/notify/product_callback/Product_TimingOnSale_Event_Notification.html ]]>
     /// </para>
     /// </summary>
-    public class ChannelsECProductSPUTimingOnSaleEvent : WechatApiEvent
+    public class ProductSPUTimingOnSaleEvent : WechatApiEvent
     {
         public static class Types
         {
-            public class Product
+            public class EventData
             {
                 /// <summary>
                 /// 获取或设置商品 ID。
@@ -43,11 +43,11 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Events
         }
 
         /// <summary>
-        /// 获取或设置商品信息。
+        /// 获取或设置事件数据。
         /// </summary>
         [Newtonsoft.Json.JsonProperty("ProductSpuTimingOnSale")]
         [System.Text.Json.Serialization.JsonPropertyName("ProductSpuTimingOnSale")]
         [System.Xml.Serialization.XmlElement("ProductSpuTimingOnSale")]
-        public Types.Product? Product { get; set; }
+        public Types.EventData? EventData { get; set; }
     }
 }

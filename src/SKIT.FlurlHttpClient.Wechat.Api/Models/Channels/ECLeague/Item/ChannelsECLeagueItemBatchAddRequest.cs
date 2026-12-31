@@ -48,7 +48,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
         public List<string>? FinderIdList { get; set; }
 
         /// <summary>
-        /// 获取或设置带货达人 AppId 列表。
+        /// 获取或设置达人平台 AppId 列表。
         /// </summary>
         [Newtonsoft.Json.JsonProperty("talent_appids")]
         [System.Text.Json.Serialization.JsonPropertyName("talent_appids")]

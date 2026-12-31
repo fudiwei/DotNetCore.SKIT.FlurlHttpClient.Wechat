@@ -59,7 +59,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Events
         }
 
         /// <summary>
-        /// 获取或设置事件信息。
+        /// 获取或设置事件数据。
         /// </summary>
         [Newtonsoft.Json.JsonProperty("audit_event")]
         [System.Text.Json.Serialization.JsonPropertyName("audit_event")]

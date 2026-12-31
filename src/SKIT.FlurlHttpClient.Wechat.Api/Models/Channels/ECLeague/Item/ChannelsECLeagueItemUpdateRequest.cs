@@ -26,14 +26,14 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                 public List<string>? DeleteFinderIdList { get; set; }
 
                 /// <summary>
-                /// 获取或设置新增的带货达人 AppId 列表。
+                /// 获取或设置新增的带货达人平台 AppId 列表。
                 /// </summary>
                 [Newtonsoft.Json.JsonProperty("add_talent_appids")]
                 [System.Text.Json.Serialization.JsonPropertyName("add_talent_appids")]
                 public List<string>? AddTalentAppIdList { get; set; }
 
                 /// <summary>
-                /// 获取或设置删除的带货达人 AppId 列表。
+                /// 获取或设置删除的带货达人平台 AppId 列表。
                 /// </summary>
                 [Newtonsoft.Json.JsonProperty("del_talent_appids")]
                 [System.Text.Json.Serialization.JsonPropertyName("del_talent_appids")]

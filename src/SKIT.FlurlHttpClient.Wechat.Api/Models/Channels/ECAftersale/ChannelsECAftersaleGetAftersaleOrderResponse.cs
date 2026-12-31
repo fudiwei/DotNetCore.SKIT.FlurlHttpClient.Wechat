@@ -847,7 +847,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                 public Types.MerchantUpdateDetail? MerchantUpdateDetail { get; set; }
 
                 /// <summary>
-                /// 获取或设置纠纷单 ID。
+                /// 获取或设置纠纷单号。
                 /// </summary>
                 [Newtonsoft.Json.JsonProperty("complaint_id")]
                 [System.Text.Json.Serialization.JsonPropertyName("complaint_id")]

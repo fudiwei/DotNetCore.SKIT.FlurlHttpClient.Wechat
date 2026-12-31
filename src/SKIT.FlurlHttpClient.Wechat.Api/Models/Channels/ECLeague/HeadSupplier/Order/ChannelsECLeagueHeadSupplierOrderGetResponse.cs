@@ -213,7 +213,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                                         public string? HeadImageUrl { get; set; }
 
                                         /// <summary>
-                                        /// 获取或设置带货达人 OpenTalentId。
+                                        /// 获取或设置达人 OpenTalentId。
                                         /// </summary>
                                         [Newtonsoft.Json.JsonProperty("opentalentid")]
                                         [System.Text.Json.Serialization.JsonPropertyName("opentalentid")]
@@ -324,7 +324,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                                                 public string? Nickname { get; set; }
 
                                                 /// <summary>
-                                                /// 获取或设置带货达人 OpenTalentId。
+                                                /// 获取或设置达人 OpenTalentId。
                                                 /// </summary>
                                                 [Newtonsoft.Json.JsonProperty("opentalentid")]
                                                 [System.Text.Json.Serialization.JsonPropertyName("opentalentid")]
@@ -364,7 +364,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                                         public Types.FinderInfo? FinderInfo { get; set; }
 
                                         /// <summary>
-                                        /// 获取或设置带货达人类型。
+                                        /// 获取或设置达人类型。
                                         /// </summary>
                                         [Newtonsoft.Json.JsonProperty("talent_info")]
                                         [System.Text.Json.Serialization.JsonPropertyName("talent_info")]

@@ -1,29 +1,29 @@
 namespace SKIT.FlurlHttpClient.Wechat.Api.Events
 {
     /// <summary>
-    /// <para>表示 "EVENT.product_category_audit" 回调通知事件的数据。</para>
+    /// <para>表示 "EVENT.ec_supplier_product_listing" 回调通知事件的数据。</para>
     /// <para>
     /// REF: <br/>
-    /// <![CDATA[ https://developers.weixin.qq.com/doc/store/shop/notify/category_callback/ProductCategoryAudit.html ]]>
+    /// <![CDATA[ https://developers.weixin.qq.com/doc/store/supplier/notify/supply-product/ec_supplier_product_listing.html ]]>
     /// </para>
     /// </summary>
-    public class ChannelsECProductCategoryAuditEvent : WechatApiEvent
+    public class ECSupplierProductListingEvent : WechatApiEvent
     {
         public static class Types
         {
-            public class Category
+            public class EventData
             {
                 /// <summary>
-                /// 获取或设置审核单 ID。
+                /// 获取或设置商品 ID。
                 /// </summary>
-                [Newtonsoft.Json.JsonProperty("audit_id")]
-                [System.Text.Json.Serialization.JsonPropertyName("audit_id")]
+                [Newtonsoft.Json.JsonProperty("product_id")]
+                [System.Text.Json.Serialization.JsonPropertyName("product_id")]
                 [System.Text.Json.Serialization.JsonNumberHandling(System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString)]
-                [System.Xml.Serialization.XmlElement("audit_id")]
-                public long AuditId { get; set; }
+                [System.Xml.Serialization.XmlElement("product_id")]
+                public long ProductId { get; set; }
 
                 /// <summary>
-                /// 获取或设置审核状态。
+                /// 获取或设置上下架状态。
                 /// </summary>
                 [Newtonsoft.Json.JsonProperty("status")]
                 [System.Text.Json.Serialization.JsonPropertyName("status")]
@@ -32,7 +32,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Events
                 public int Status { get; set; }
 
                 /// <summary>
-                /// 获取或设置审核原因。
+                /// 获取或设置下架原因。
                 /// </summary>
                 [Newtonsoft.Json.JsonProperty("reason")]
                 [System.Text.Json.Serialization.JsonPropertyName("reason")]
@@ -42,11 +42,11 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Events
         }
 
         /// <summary>
-        /// 获取或设置分类信息。
+        /// 获取或设置事件数据。
         /// </summary>
-        [Newtonsoft.Json.JsonProperty("ProductCategoryAudit")]
-        [System.Text.Json.Serialization.JsonPropertyName("ProductCategoryAudit")]
-        [System.Xml.Serialization.XmlElement("ProductCategoryAudit")]
-        public Types.Category? Category { get; set; }
+        [Newtonsoft.Json.JsonProperty("EcSupplierProductListing")]
+        [System.Text.Json.Serialization.JsonPropertyName("EcSupplierProductListing")]
+        [System.Xml.Serialization.XmlElement("EcSupplierProductListing")]
+        public Types.EventData? EventData { get; set; }
     }
 }

@@ -20,7 +20,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
         public long? PromotionPlanId { get; set; }
 
         /// <summary>
-        /// 获取或设置带货达人 AppId。
+        /// 获取或设置达人平台 AppId。
         /// </summary>
         [Newtonsoft.Json.JsonProperty("talent_appid")]
         [System.Text.Json.Serialization.JsonPropertyName("talent_appid")]

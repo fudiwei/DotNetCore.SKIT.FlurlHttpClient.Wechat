@@ -1,0 +1,14 @@
+{
+    "ToUserName": "gh_*",
+    "FromUserName": "OPENID",
+    "CreateTime": 1662480000,
+    "MsgType": "event",
+    "Event": "talent_window_cancel_auth",
+    "talent_info": {
+        "talent_appid": "talent_app_123456",
+        "openfinderid": "finder_789012",
+        "opentalentid": "talent_345678",
+        "nickname": "才艺达人小明",
+        "head_img_url": "https://example.com/avatars/xiaoming.jpg"
+    }
+}

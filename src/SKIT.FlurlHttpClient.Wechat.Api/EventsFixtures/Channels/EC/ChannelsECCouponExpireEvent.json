@@ -1,0 +1,11 @@
+{
+    "ToUserName": "gh_*",
+    "FromUserName": "OpenID",
+    "CreateTime": 1662480000,
+    "MsgType": "event",
+    "Event": "channels_ec_coupon_expire",
+    "coupon_info": {
+        "coupon_id": "19126",
+        "expire_time": "1662480000"
+    }
+}

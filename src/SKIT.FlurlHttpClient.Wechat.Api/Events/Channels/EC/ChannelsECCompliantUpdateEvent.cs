@@ -11,7 +11,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Events
     {
         public static class Types
         {
-            public class CompliantOrder
+            public class EventData
             {
                 /// <summary>
                 /// 获取或设置纠纷单号。
@@ -19,7 +19,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Events
                 [Newtonsoft.Json.JsonProperty("complaint_id")]
                 [System.Text.Json.Serialization.JsonPropertyName("complaint_id")]
                 [System.Xml.Serialization.XmlElement("complaint_id")]
-                public string? CompliantId { get; set; }
+                public string? ComplaintId { get; set; }
 
                 /// <summary>
                 /// 获取或设置售后单 ID。
@@ -51,11 +51,21 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Events
         }
 
         /// <summary>
-        /// 获取或设置纠纷单信息。
+        /// 获取或设置事件数据。
         /// </summary>
         [Newtonsoft.Json.JsonProperty("finder_shop_complaint")]
         [System.Text.Json.Serialization.JsonPropertyName("finder_shop_complaint")]
         [System.Xml.Serialization.XmlElement("finder_shop_complaint")]
-        public Types.CompliantOrder? CompliantOrder { get; set; }
+        public Types.EventData? EventData { get; set; }
+
+        [Obsolete("请使用 `EventData` 属性替代。", error: true)]
+        [Newtonsoft.Json.JsonIgnore]
+        [System.Text.Json.Serialization.JsonIgnore]
+        [System.Xml.Serialization.XmlIgnore]
+        public Types.EventData? CompliantOrder
+        {
+            get { return EventData; }
+            set { EventData = value; }
+        }
     }
 }

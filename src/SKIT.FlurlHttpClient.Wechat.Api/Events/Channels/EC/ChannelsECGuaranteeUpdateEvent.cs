@@ -11,7 +11,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Events
     {
         public static class Types
         {
-            public class GuaranteeOrder
+            public class EventData
             {
                 /// <summary>
                 /// 获取或设置保障单 ID。
@@ -42,11 +42,21 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Events
         }
 
         /// <summary>
-        /// 获取或设置售后单信息。
+        /// 获取或设置事件数据。
         /// </summary>
         [Newtonsoft.Json.JsonProperty("finder_shop_guarantee_status_update")]
         [System.Text.Json.Serialization.JsonPropertyName("finder_shop_guarantee_status_update")]
         [System.Xml.Serialization.XmlElement("finder_shop_guarantee_status_update")]
-        public Types.GuaranteeOrder? GuaranteeOrder { get; set; }
+        public Types.EventData? EventData { get; set; }
+
+        [Obsolete("请使用 `EventData` 属性替代。", error: true)]
+        [Newtonsoft.Json.JsonIgnore]
+        [System.Text.Json.Serialization.JsonIgnore]
+        [System.Xml.Serialization.XmlIgnore]
+        public Types.EventData? GuaranteeOrder
+        {
+            get { return EventData; }
+            set { EventData = value; }
+        }
     }
 }

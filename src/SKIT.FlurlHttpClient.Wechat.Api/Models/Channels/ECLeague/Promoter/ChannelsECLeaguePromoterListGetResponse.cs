@@ -10,14 +10,14 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
             public class Talent
             {
                 /// <summary>
-                /// 获取或设置带货达人 AppId。
+                /// 获取或设置达人平台 AppId。
                 /// </summary>
                 [Newtonsoft.Json.JsonProperty("talent_appid")]
                 [System.Text.Json.Serialization.JsonPropertyName("talent_appid")]
                 public string? TalentAppId { get; set; }
 
                 /// <summary>
-                /// 获取或设置带货达人昵称。
+                /// 获取或设置达人昵称。
                 /// </summary>
                 [Newtonsoft.Json.JsonProperty("nickname")]
                 [System.Text.Json.Serialization.JsonPropertyName("nickname")]
@@ -34,7 +34,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
         public List<string>? FinderIdList { get; set; }
 
         /// <summary>
-        /// 获取或设置带货达人列表。
+        /// 获取或设置达人列表。
         /// </summary>
         [Newtonsoft.Json.JsonProperty("list")]
         [System.Text.Json.Serialization.JsonPropertyName("list")]

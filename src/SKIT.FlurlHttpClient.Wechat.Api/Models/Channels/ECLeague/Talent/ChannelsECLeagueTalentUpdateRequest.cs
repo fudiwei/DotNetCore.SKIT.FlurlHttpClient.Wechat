@@ -6,7 +6,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
     public class ChannelsECLeagueTalentUpdateRequest : WechatApiRequest, IInferable<ChannelsECLeagueTalentUpdateRequest, ChannelsECLeagueTalentUpdateResponse>
     {
         /// <summary>
-        /// 获取或设置带货达人 AppId。
+        /// 获取或设置达人平台 AppId。
         /// </summary>
         [Newtonsoft.Json.JsonProperty("talent_appid")]
         [System.Text.Json.Serialization.JsonPropertyName("talent_appid")]

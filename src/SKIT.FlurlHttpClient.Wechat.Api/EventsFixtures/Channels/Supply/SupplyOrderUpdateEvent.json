@@ -1,0 +1,9 @@
+{
+    "ToUserName": "gh_*",
+    "FromUserName": "OPENID",
+    "CreateTime": 1662480000,
+    "MsgType": "event",
+    "Event": "supply_order_update",
+    "supply_order_id": "3700000000000000001",
+    "update_time": 1662480000
+}

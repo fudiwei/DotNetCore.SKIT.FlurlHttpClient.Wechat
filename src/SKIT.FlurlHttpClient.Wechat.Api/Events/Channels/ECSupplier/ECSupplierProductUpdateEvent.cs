@@ -1,18 +1,17 @@
 namespace SKIT.FlurlHttpClient.Wechat.Api.Events
 {
     /// <summary>
-    /// <para>表示 "EVENT.product_spu_update" 回调通知事件的数据。</para>
+    /// <para>表示 "EVENT.ec_supplier_product_update" 回调通知事件的数据。</para>
     /// <para>
     /// REF: <br/>
-    /// <![CDATA[ https://developers.weixin.qq.com/doc/store/shop/notify/product_callback/ProductSpuUpdate.html ]]> <br/>
-    /// <![CDATA[ https://developers.weixin.qq.com/doc/channels/dev_before/locallife/callback/product_related/Group_purchase_discount_update_callback.html ]]>
+    /// <![CDATA[ https://developers.weixin.qq.com/doc/store/supplier/notify/supply-product/ec_supplier_product_update.html ]]>
     /// </para>
     /// </summary>
-    public class ChannelsECProductSPUUpdateEvent : WechatApiEvent
+    public class ECSupplierProductUpdateEvent : WechatApiEvent
     {
         public static class Types
         {
-            public class Product
+            public class EventData
             {
                 /// <summary>
                 /// 获取或设置商品 ID。
@@ -22,15 +21,6 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Events
                 [System.Text.Json.Serialization.JsonNumberHandling(System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString)]
                 [System.Xml.Serialization.XmlElement("product_id")]
                 public long ProductId { get; set; }
-
-                /// <summary>
-                /// 获取或设置商品类型。
-                /// </summary>
-                [Newtonsoft.Json.JsonProperty("product_type")]
-                [System.Text.Json.Serialization.JsonPropertyName("product_type")]
-                [System.Text.Json.Serialization.JsonNumberHandling(System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString)]
-                [System.Xml.Serialization.XmlElement("product_type")]
-                public int ProductType { get; set; }
 
                 /// <summary>
                 /// 获取或设置审核状态。
@@ -44,11 +34,11 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Events
         }
 
         /// <summary>
-        /// 获取或设置商品信息。
+        /// 获取或设置事件数据。
         /// </summary>
-        [Newtonsoft.Json.JsonProperty("ProductSpuUpdate")]
-        [System.Text.Json.Serialization.JsonPropertyName("ProductSpuUpdate")]
-        [System.Xml.Serialization.XmlElement("ProductSpuUpdate")]
-        public Types.Product? Product { get; set; }
+        [Newtonsoft.Json.JsonProperty("EcSupplierProductUpdate")]
+        [System.Text.Json.Serialization.JsonPropertyName("EcSupplierProductUpdate")]
+        [System.Xml.Serialization.XmlElement("EcSupplierProductUpdate")]
+        public Types.EventData? EventData { get; set; }
     }
 }

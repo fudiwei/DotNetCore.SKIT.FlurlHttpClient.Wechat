@@ -1,0 +1,14 @@
+{
+    "ToUserName": "gh_*",
+    "FromUserName": "OPENID",
+    "CreateTime": 1662480000,
+    "MsgType": "event",
+    "Event": "talent_commission_order_update",
+    "order_info": {
+        "order_id": "123",
+        "sku_id": "12345",
+        "commission_order_status": 20,
+        "order_status": 20,
+        "version": "4"
+    }
+}

@@ -1,0 +1,13 @@
+{
+    "ToUserName": "gh_*",
+    "FromUserName": "OPENID",
+    "CreateTime": 1662480000,
+    "MsgType": "event",
+    "Event": "ec_supplier_product_audit",
+    "EcSupplierProductAudit": {
+        "product_id": "10000000000001",
+        "status": 3,
+        "reason": "",
+        "audit_info": "{\"busi_audit_info\":{...}}"
+    }
+}

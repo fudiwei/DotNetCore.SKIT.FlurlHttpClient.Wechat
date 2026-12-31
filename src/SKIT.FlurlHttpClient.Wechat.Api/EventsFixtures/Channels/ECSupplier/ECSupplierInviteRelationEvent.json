@@ -1,0 +1,9 @@
+{
+    "ToUserName": "gh_*",
+    "FromUserName": "OpenID",
+    "CreateTime": 1662480000,
+    "MsgType": "event",
+    "Event": "ec_supplier_invite_relation",
+    "appid": "wx_*",
+    "invite_time": 1662480000
+}

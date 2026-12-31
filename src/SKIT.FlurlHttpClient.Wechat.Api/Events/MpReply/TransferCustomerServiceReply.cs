@@ -1,7 +1,7 @@
 namespace SKIT.FlurlHttpClient.Wechat.Api.Events
 {
     /// <summary>
-    /// <para>表示 "transfer_customer_service" 回调通知应答的数据</para>
+    /// <para>表示 "transfer_customer_service" 回调通知应答的数据。</para>
     /// <para>
     /// REF: <br/>
     /// <![CDATA[ https://developers.weixin.qq.com/doc/service/guide/product/kf/forwarding.html ]]> <br/>

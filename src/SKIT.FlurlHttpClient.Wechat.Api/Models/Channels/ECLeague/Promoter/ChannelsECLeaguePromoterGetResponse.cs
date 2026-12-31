@@ -53,21 +53,21 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                     public class BaseInfo
                     {
                         /// <summary>
-                        /// 获取或设置带货达人 AppId。
+                        /// 获取或设置达人平台 AppId。
                         /// </summary>
                         [Newtonsoft.Json.JsonProperty("talent_appid")]
                         [System.Text.Json.Serialization.JsonPropertyName("talent_appid")]
                         public string? TalentAppId { get; set; }
 
                         /// <summary>
-                        /// 获取或设置带货达人昵称。
+                        /// 获取或设置达人昵称。
                         /// </summary>
                         [Newtonsoft.Json.JsonProperty("nickname")]
                         [System.Text.Json.Serialization.JsonPropertyName("nickname")]
                         public string? Nickname { get; set; }
 
                         /// <summary>
-                        /// 获取或设置带货达人头像 URL。
+                        /// 获取或设置达人头像 URL。
                         /// </summary>
                         [Newtonsoft.Json.JsonProperty("head_img")]
                         [System.Text.Json.Serialization.JsonPropertyName("head_img")]
@@ -169,7 +169,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
         public Types.Promoter? Promoter { get; set; }
 
         /// <summary>
-        /// 获取或设置带货达人信息。
+        /// 获取或设置达人信息。
         /// </summary>
         [Newtonsoft.Json.JsonProperty("talent")]
         [System.Text.Json.Serialization.JsonPropertyName("talent")]

@@ -1,0 +1,11 @@
+{
+    "ToUserName": "gh_*",
+    "CreateTime": 1662480000,
+    "MsgType": "event",
+    "Event": "qrcode_status",
+    "qrcode_info": {
+        "ticket": "sdffjdsijfdg",
+        "status": 2,
+        "scan_user_type": 1
+    }
+}

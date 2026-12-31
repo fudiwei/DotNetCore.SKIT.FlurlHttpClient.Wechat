@@ -13,14 +13,14 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
         public int AuthStatus { get; set; }
 
         /// <summary>
-        /// 获取或设置对应的 OpenFinderId。
+        /// 获取或设置达人 OpenFinderId。
         /// </summary>
         [Newtonsoft.Json.JsonProperty("openfinderid")]
         [System.Text.Json.Serialization.JsonPropertyName("openfinderid")]
         public string? OpenFinderId { get; set; }
 
         /// <summary>
-        /// 获取或设置对应的 OpenTalentId。
+        /// 获取或设置达人 OpenTalentId。
         /// </summary>
         [Newtonsoft.Json.JsonProperty("opentalentid")]
         [System.Text.Json.Serialization.JsonPropertyName("opentalentid")]

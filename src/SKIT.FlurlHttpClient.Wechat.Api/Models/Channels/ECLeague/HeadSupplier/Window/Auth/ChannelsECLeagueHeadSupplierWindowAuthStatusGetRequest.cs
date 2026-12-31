@@ -20,7 +20,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
         public string? OpenId { get; set; }
 
         /// <summary>
-        /// 获取或设置带货达人 OpenFinderId。与字段 <see cref="FinderId" />、<see cref="OpenId"/>、<see cref="TalentAppId"/> 四选一。
+        /// 获取或设置达人 OpenFinderId。与字段 <see cref="FinderId" />、<see cref="OpenId"/>、<see cref="TalentAppId"/> 四选一。
         /// </summary>
         [Newtonsoft.Json.JsonProperty("openfinderid")]
         [System.Text.Json.Serialization.JsonPropertyName("openfinderid")]

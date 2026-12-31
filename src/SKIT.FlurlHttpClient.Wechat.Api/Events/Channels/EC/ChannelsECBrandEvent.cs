@@ -11,7 +11,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Events
     {
         public static class Types
         {
-            public class Brand
+            public class EventData
             {
                 /// <summary>
                 /// 获取或设置品牌 ID。
@@ -51,11 +51,21 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Events
         }
 
         /// <summary>
-        /// 获取或设置品牌信息。
+        /// 获取或设置事件数据。
         /// </summary>
         [Newtonsoft.Json.JsonProperty("BrandEvent")]
         [System.Text.Json.Serialization.JsonPropertyName("BrandEvent")]
         [System.Xml.Serialization.XmlElement("BrandEvent")]
-        public Types.Brand? Brand { get; set; }
+        public Types.EventData? EventData { get; set; }
+
+        [Obsolete("请使用 `EventData` 属性替代。", error: true)]
+        [Newtonsoft.Json.JsonIgnore]
+        [System.Text.Json.Serialization.JsonIgnore]
+        [System.Xml.Serialization.XmlIgnore]
+        public Types.EventData? Brand
+        {
+            get { return EventData; }
+            set { EventData = value; }
+        }
     }
 }

@@ -1,0 +1,10 @@
+{
+    "ToUserName": "gh_*",
+    "FromUserName": "OPENID",
+    "CreateTime": 1662480000,
+    "MsgType": "event",
+    "Event": "set_shop_nickname",
+    "appid": "APPID",
+    "old_nickname": "旧昵称",
+    "new_nickname": "新昵称"
+}

@@ -4,10 +4,10 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Events
     /// <para>表示 "EVENT.head_supplier_item_update" 回调通知事件的数据。</para>
     /// <para>
     /// REF: <br/>
-    /// <![CDATA[ https://developers.weixin.qq.com/doc/store/leagueheadsupplier/API/callback/head_supplier_item_update.html ]]>
+    /// <![CDATA[ https://developers.weixin.qq.com/doc/store/leagueheadsupplier/callback/head_supplier_item_update.html ]]>
     /// </para>
     /// </summary>
-    public class ChannelsECHeadSupplierItemUpdateEvent : WechatApiEvent
+    public class HeadSupplierItemUpdateEvent : WechatApiEvent
     {
         public static class Types
         {
@@ -44,7 +44,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Events
                 /// </summary>
                 [Newtonsoft.Json.JsonProperty("version")]
                 [System.Text.Json.Serialization.JsonPropertyName("version")]
-                [System.Xml.Serialization.XmlElement("version")]
+                [System.Xml.Serialization.XmlElement("version", IsNullable = true)]
                 public string? Version { get; set; }
 
                 /// <summary>

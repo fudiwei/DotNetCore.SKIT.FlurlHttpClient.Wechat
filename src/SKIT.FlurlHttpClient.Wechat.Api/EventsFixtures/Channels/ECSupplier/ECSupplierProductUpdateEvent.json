@@ -1,0 +1,11 @@
+{
+    "ToUserName": "gh_*",
+    "FromUserName": "OPENID",
+    "CreateTime": 1662480000,
+    "MsgType": "event",
+    "Event": "ec_supplier_product_update",
+    "EcSupplierProductUpdate": {
+        "product_id": "10000000000001",
+        "status": 0
+    }
+}

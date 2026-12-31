@@ -11,7 +11,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Events
     {
         public static class Types
         {
-            public class UserCoupon
+            public class EventData
             {
                 /// <summary>
                 /// 获取或设置用户优惠券 ID。
@@ -42,11 +42,21 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Events
         }
 
         /// <summary>
-        /// 获取或设置用户优惠券信息。
+        /// 获取或设置事件数据。
         /// </summary>
         [Newtonsoft.Json.JsonProperty("receive_info")]
         [System.Text.Json.Serialization.JsonPropertyName("receive_info")]
         [System.Xml.Serialization.XmlElement("receive_info")]
-        public Types.UserCoupon? UserCoupon { get; set; }
+        public Types.EventData? EventData { get; set; }
+
+        [Obsolete("请使用 `EventData` 属性替代。", error: true)]
+        [Newtonsoft.Json.JsonIgnore]
+        [System.Text.Json.Serialization.JsonIgnore]
+        [System.Xml.Serialization.XmlIgnore]
+        public Types.EventData? UserCoupon
+        {
+            get { return EventData; }
+            set { EventData = value; }
+        }
     }
 }

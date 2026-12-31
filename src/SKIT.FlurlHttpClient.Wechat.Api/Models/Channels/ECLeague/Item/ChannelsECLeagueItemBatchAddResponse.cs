@@ -57,7 +57,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
                 public List<string>? FailedFinderIdList { get; set; }
 
                 /// <summary>
-                /// 获取或设置失败的带货达人 AppId 列表。
+                /// 获取或设置失败的带货达人平台 AppId 列表。
                 /// </summary>
                 [Newtonsoft.Json.JsonProperty("fail_talent_appids")]
                 [System.Text.Json.Serialization.JsonPropertyName("fail_talent_appids")]

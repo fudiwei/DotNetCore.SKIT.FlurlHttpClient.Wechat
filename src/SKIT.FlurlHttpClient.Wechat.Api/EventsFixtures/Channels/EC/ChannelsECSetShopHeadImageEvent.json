@@ -1,0 +1,10 @@
+{
+    "ToUserName": "gh_*",
+    "FromUserName": "OPENID",
+    "CreateTime": 1662480000,
+    "MsgType": "event",
+    "Event": "set_shop_headimg",
+    "appid": "APPID",
+    "old_head_img_url": "旧头像URL",
+    "new_head_img_url": "新头像URL"
+}

@@ -13,14 +13,14 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Models
         public string? FinderId { get; set; }
 
         /// <summary>
-        /// 获取或设置带货达人 AppId。
+        /// 获取或设置达人平台 AppId。
         /// </summary>
         [Newtonsoft.Json.JsonProperty("talent_appid")]
         [System.Text.Json.Serialization.JsonPropertyName("talent_appid")]
         public string? TalentAppId { get; set; }
 
         /// <summary>
-        /// 获取或设置带货达人搜索关键词。
+        /// 获取或设置达人搜索关键词。
         /// </summary>
         [Newtonsoft.Json.JsonProperty("talent_search_key")]
         [System.Text.Json.Serialization.JsonPropertyName("talent_search_key")]

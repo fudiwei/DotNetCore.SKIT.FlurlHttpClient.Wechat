@@ -1,18 +1,18 @@
 namespace SKIT.FlurlHttpClient.Wechat.Api.Events
 {
     /// <summary>
-    /// <para>表示 "EVENT.product_spu_listing" 回调通知事件的数据。</para>
+    /// <para>表示 "EVENT.product_spu_audit" 回调通知事件的数据。</para>
     /// <para>
     /// REF: <br/>
-    /// <![CDATA[ https://developers.weixin.qq.com/doc/store/shop/notify/product_callback/ProductSpuListing.html ]]> <br/>
-    /// <![CDATA[ https://developers.weixin.qq.com/doc/channels/dev_before/locallife/callback/product_related/Group_purchase_discounts_on_and_off_the_shelves_callback.html ]]>
+    /// <![CDATA[ https://developers.weixin.qq.com/doc/channels/dev_before/locallife/callback/product_related/Group_purchase_discount_review_callback.html ]]> <br/>
+    /// <![CDATA[ https://developers.weixin.qq.com/doc/store/shop/notify/product_callback/ProductSpuAudit.html ]]>
     /// </para>
     /// </summary>
-    public class ChannelsECProductSPUListingEvent : WechatApiEvent
+    public class ProductSPUAuditEvent : WechatApiEvent
     {
         public static class Types
         {
-            public class Product
+            public class EventData
             {
                 /// <summary>
                 /// 获取或设置商品 ID。
@@ -33,7 +33,7 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Events
                 public int ProductType { get; set; }
 
                 /// <summary>
-                /// 获取或设置上下架状态。
+                /// 获取或设置审核状态。
                 /// </summary>
                 [Newtonsoft.Json.JsonProperty("status")]
                 [System.Text.Json.Serialization.JsonPropertyName("status")]
@@ -42,21 +42,29 @@ namespace SKIT.FlurlHttpClient.Wechat.Api.Events
                 public int Status { get; set; }
 
                 /// <summary>
-                /// 获取或设置下架原因。
+                /// 获取或设置审核原因。
                 /// </summary>
                 [Newtonsoft.Json.JsonProperty("reason")]
                 [System.Text.Json.Serialization.JsonPropertyName("reason")]
                 [System.Xml.Serialization.XmlElement("reason", IsNullable = true)]
                 public string? Reason { get; set; }
+
+                /// <summary>
+                /// 获取或设置审核信息 JSON 字符串。
+                /// </summary>
+                [Newtonsoft.Json.JsonProperty("audit_info")]
+                [System.Text.Json.Serialization.JsonPropertyName("audit_info")]
+                [System.Xml.Serialization.XmlElement("audit_info", IsNullable = true)]
+                public string? AuditInfoJson { get; set; }
             }
         }
 
         /// <summary>
-        /// 获取或设置商品信息。
+        /// 获取或设置事件数据。
         /// </summary>
-        [Newtonsoft.Json.JsonProperty("ProductSpuListing")]
-        [System.Text.Json.Serialization.JsonPropertyName("ProductSpuListing")]
-        [System.Xml.Serialization.XmlElement("ProductSpuListing")]
-        public Types.Product? Product { get; set; }
+        [Newtonsoft.Json.JsonProperty("ProductSpuAudit")]
+        [System.Text.Json.Serialization.JsonPropertyName("ProductSpuAudit")]
+        [System.Xml.Serialization.XmlElement("ProductSpuAudit")]
+        public Types.EventData? EventData { get; set; }
     }
 }

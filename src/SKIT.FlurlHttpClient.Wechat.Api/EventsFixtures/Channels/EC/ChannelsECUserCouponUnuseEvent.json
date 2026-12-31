@@ -1,0 +1,13 @@
+{
+    "ToUserName": "gh_*",
+    "FromUserName": "OpenID",
+    "CreateTime": 1662480000,
+    "MsgType": "event",
+    "Event": "channels_ec_user_coupon_unuse",
+    "use_info": {
+        "coupon_id": "19126",
+        "user_coupon_id": "29730",
+        "order_id": "3705115058471208928",
+        "unuse_time": "1662480000"
+    }
+}

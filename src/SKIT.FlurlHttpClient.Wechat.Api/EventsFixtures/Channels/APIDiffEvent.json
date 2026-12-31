@@ -1,0 +1,17 @@
+{
+    "ToUserName": "gh_6a4cebfd5b9c",
+    "FromUserName": "oM0yI7WiASw6i5e3ZXKVKFYa9A9c",
+    "CreateTime": 1762492842,
+    "MsgType": "event",
+    "Event": "api_diff",
+    "changelog_url": "https://developers.weixin.qq.com/doc/store/shop/changelog.html",
+    "api_changes": [
+        {
+            "chinese_name": "电子面单取号",
+            "cgi_path": "/channels/ec/logistics/ewaybill/biz/order/create",
+            "doc_url": "https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-delivery/ewaybill/api_ewaybill_createorder",
+            "change_content": "更新接口：调整「跨店打单」模式（入参`ewaybill_order_code` `ewaybill_order_appid`字段）的使用条件。"
+        }
+    ],
+    "change_time": "1762492842"
+}
